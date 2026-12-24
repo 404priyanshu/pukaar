@@ -144,3 +144,9 @@ def test_a_confirmed_complaint_is_done_even_if_the_call_breaks_later():
     )
     draft = Draft(complaint_number="4572", follow_up_quote="24 घंटे", summary="Ok.")
     assert build_result(turns, draft, NOW, cut_short=True).status == "Done"
+
+
+def test_a_call_that_breaks_at_the_start_does_not_blame_the_operator():
+    card = build_result([], None, NOW, cut_short=True)
+    assert card.status == "Needs you"
+    assert card.reasons == ["A technical problem cut the call short."]

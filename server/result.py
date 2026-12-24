@@ -134,7 +134,7 @@ def build_result(
     turns: list[Turn], draft: Draft | None, now: datetime, cut_short: bool = False
 ) -> ResultCard:
     if not any(turn.speaker == "operator" for turn in turns):
-        reasons = ["The operator did not say anything."]
+        reasons = [] if cut_short else ["The operator did not say anything."]
         number = date = None
         summary = ""
     elif draft is None:
@@ -147,7 +147,7 @@ def build_result(
         reasons = [problem for problem in (number_problem, date_problem) if problem]
         summary = _safe_summary(draft.summary)
     # If everything was confirmed before the problem, the complaint is still done.
-    if cut_short and reasons:
+    if cut_short and (reasons or number is None):
         reasons.insert(0, CUT_SHORT)
     return ResultCard(
         status="Needs you" if reasons else "Done",
