@@ -21,9 +21,27 @@ provider or hosted audio service, so there are no extra accounts or costs.
 ## 2026-12-25: Voice model set by an environment variable
 
 The voice can change without a code change. If the variable is empty, the
-server will use a default model.
+server uses `bulbul:v4-flash`.
 
 ## 2026-12-25: Time limit and passcode
 
-Each session will end after 3 minutes, and starting one will need a passcode.
-Both keep API costs under control if the link gets shared.
+Each session ends after 3 minutes, and starting one from the web page will need
+a passcode. Both keep API costs under control if the link gets shared. The
+passcode is not built yet, so the server only listens on this computer.
+
+## 2026-12-25: Sarvam decides when the operator has finished speaking
+
+Sarvam's speech to text already detects speech, and its docs advise against
+adding a second detector. The pause length stays at Sarvam's default because
+people pause while reading out numbers. We will tune it after test calls.
+
+## 2026-12-25: Reasoning is off for the language model
+
+With reasoning on, the model can stay silent for several seconds before it
+replies. That is too long on a call.
+
+## 2026-12-25: Fixed lines are not written by the model
+
+The opening line and the "can you hear me" line are fixed text. The consumer
+number is turned into Hindi digit words in code. This keeps them the same on
+every call.
