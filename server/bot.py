@@ -1,8 +1,5 @@
-"""Hindi voice agent that plays the caller. Talk to it from the browser."""
+"""Hindi voice agent that plays the caller."""
 
-from pathlib import Path
-
-from dotenv import load_dotenv
 from loguru import logger
 from pipecat.frames.frames import TTSSpeakFrame
 from pipecat.pipeline.pipeline import Pipeline
@@ -12,33 +9,26 @@ from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair,
     LLMUserAggregatorParams,
 )
-from pipecat.runner.run import app
-from pipecat.runner.types import RunnerArguments
-from pipecat.runner.utils import create_transport
 from pipecat.services.sarvam.llm import SarvamLLMService
 from pipecat.services.sarvam.stt import SarvamRealtimeSTTService
 from pipecat.services.sarvam.tts import SarvamTTSService
-from pipecat.transports.base_transport import BaseTransport, TransportParams
+from pipecat.transports.base_transport import BaseTransport
 from pipecat.turns.user_start import ExternalUserTurnStartStrategy
 from pipecat.turns.user_stop import ExternalUserTurnStopStrategy
 from pipecat.turns.user_turn_strategies import UserTurnStrategies
 from pipecat.workers.runner import WorkerRunner
 
-from brief import SAMPLE_BRIEF, CallBrief, opening_line, system_prompt
-from config import CALL_LIMIT_SECONDS, LLM_MODEL, STT_MODEL, TTS_VOICE, Settings, load_settings
+from brief import CallBrief, opening_line, system_prompt
+from config import CALL_LIMIT_SECONDS, LLM_MODEL, STT_MODEL, TTS_VOICE, Settings
+from result import Turn
 from time_limit import run_with_limit
-
-load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 STILL_THERE_LINE = "हैलो, क्या आपको मेरी आवाज़ आ रही है?"
 
 
-@app.get("/health")
-async def health() -> dict[str, str]:
-    return {"status": "ok"}
-
-
-def build_worker(transport: BaseTransport, settings: Settings, brief: CallBrief) -> PipelineWorker:
+def build_worker(
+    transport: BaseTransport, settings: Settings, brief: CallBrief, transcript: list[Turn]
+) -> PipelineWorker:
     stt = SarvamRealtimeSTTService(
         api_key=settings.sarvam_api_key,
         sample_rate=16000,
@@ -113,27 +103,24 @@ def build_worker(transport: BaseTransport, settings: Settings, brief: CallBrief)
     async def on_user_turn_idle(aggregator):
         await worker.queue_frames([TTSSpeakFrame(STILL_THERE_LINE)])
 
+    @user_aggregator.event_handler("on_user_turn_stopped")
+    async def on_user_turn_stopped(aggregator, strategy, message):
+        if message.content:
+            transcript.append(Turn(speaker="operator", text=message.content))
+
+    @assistant_aggregator.event_handler("on_assistant_turn_stopped")
+    async def on_assistant_turn_stopped(aggregator, message):
+        if message.content:
+            transcript.append(Turn(speaker="agent", text=message.content))
+
     return worker
 
 
-async def run_call(transport: BaseTransport, settings: Settings, brief: CallBrief) -> None:
+async def run_call(
+    transport: BaseTransport, settings: Settings, brief: CallBrief, transcript: list[Turn]
+) -> None:
+    """Run one call to its end. Turns are added to the transcript as they happen."""
     runner = WorkerRunner(handle_sigint=False)
-    await runner.add_workers(build_worker(transport, settings, brief))
+    await runner.add_workers(build_worker(transport, settings, brief, transcript))
     if await run_with_limit(runner.run, runner.cancel, CALL_LIMIT_SECONDS):
         logger.info("Call ended at the time limit")
-
-
-async def bot(runner_args: RunnerArguments) -> None:
-    """Entry point that Pipecat's runner calls for each new connection."""
-    settings = load_settings()
-    transport = await create_transport(
-        runner_args,
-        {"webrtc": lambda: TransportParams(audio_in_enabled=True, audio_out_enabled=True)},
-    )
-    await run_call(transport, settings, SAMPLE_BRIEF)
-
-
-if __name__ == "__main__":
-    from pipecat.runner.run import main
-
-    main()
