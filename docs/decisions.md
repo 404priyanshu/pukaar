@@ -23,7 +23,7 @@ provider or hosted audio service, so there are no extra accounts or costs.
 The voice can change without a code change. The default is `bulbul:v4-flash`. If
 another voice is set, the server makes it say one word before each call. If there
 is no sound, the call uses the default. A voice that fails in the middle of a
-call is not replaced.
+call is not replaced. The call ends instead.
 
 ## 2026-12-25: Time limit and passcode
 
@@ -70,3 +70,10 @@ is enough for a demo and keeps no personal data.
 
 Pipecat's debug logs print every word of a call, so only important events are
 logged. The API key, the passcode and any voice set in `.env` are hidden.
+
+## 2026-12-25: A broken call ends early
+
+If the agent should speak but stays silent for 8 seconds, the call ends. It also
+ends when a Sarvam connection is lost and cannot be opened again. One rule covers
+a stuck model, a silent voice and a lost connection. A number that was confirmed
+before the problem still counts.
