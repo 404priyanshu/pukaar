@@ -12,11 +12,12 @@ class CallGuard:
         self._seconds = seconds
         self._timer: asyncio.Task | None = None
         self._ending: asyncio.Task | None = None
+        self._closed = False
 
     def expect_voice(self) -> None:
         """The agent should speak now. Start counting."""
         self.relax()
-        if not self._ending:
+        if not self._ending and not self._closed:
             self._timer = asyncio.create_task(self._wait())
 
     def relax(self) -> None:
@@ -28,10 +29,12 @@ class CallGuard:
     def fail(self) -> None:
         """Something is broken for good. Do not wait."""
         self.relax()
-        if not self._ending:
+        if not self._ending and not self._closed:
             self._ending = asyncio.create_task(self._end())
 
     def close(self) -> None:
+        """The call is over. Nothing can end it again."""
+        self._closed = True
         self.relax()
         if self._ending:
             self._ending.cancel()

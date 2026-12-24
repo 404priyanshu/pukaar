@@ -41,3 +41,11 @@ async def test_a_new_turn_restarts_the_count(guard, ended):
     guard.close()
     await asyncio.sleep(0.05)
     assert ended == []
+
+
+async def test_nothing_happens_after_the_call_is_over(guard, ended):
+    guard.close()
+    guard.expect_voice()
+    guard.fail()
+    await asyncio.sleep(0.05)
+    assert ended == []
