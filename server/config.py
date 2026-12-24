@@ -11,8 +11,8 @@ LLM_BASE_URL = "https://api.sarvam.ai/v2"
 
 CALL_LIMIT_SECONDS = 180
 GREETING_DELAY_SECONDS = 1
-# 1.0 is the normal speed. The first test calls felt too fast.
-SPEAKING_PACE = 0.88
+# 1.0 is the normal speed. In test calls, 1.0 felt too fast and 0.88 too slow.
+SPEAKING_PACE = 0.96
 OPERATOR_LINK_MINUTES = 30
 MIN_PASSCODE_LENGTH = 8
 
