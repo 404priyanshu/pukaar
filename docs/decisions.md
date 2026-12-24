@@ -25,9 +25,10 @@ server uses `bulbul:v4-flash`.
 
 ## 2026-12-25: Time limit and passcode
 
-Each session ends after 3 minutes, and starting one from the web page will need
-a passcode. Both keep API costs under control if the link gets shared. The
-passcode is not built yet, so the server only listens on this computer.
+Each call ends after 3 minutes. Writing a brief, starting a call and seeing a
+result need a passcode. Both keep API costs under control. The operator has no
+passcode. Their link is hard to guess, works for one call and expires after 30
+minutes.
 
 ## 2026-12-25: Sarvam decides when the operator has finished speaking
 
@@ -45,3 +46,20 @@ replies. That is too long on a call.
 The opening line and the "can you hear me" line are fixed text. The consumer
 number is turned into Hindi digit words in code. This keeps them the same on
 every call.
+
+## 2026-12-25: Code checks the complaint number, not the model
+
+The language model suggests a complaint number. Code then checks the transcript:
+the operator said it, the agent read it back, and the operator said yes. If a
+step is missing, the card says "Needs you". This can reject a correct number,
+but a wrong number is worse.
+
+## 2026-12-25: The follow-up date must come from the operator's words
+
+The model points to the operator's exact words, and code turns them into a date.
+Vague words such as "soon" give no date.
+
+## 2026-12-25: Calls are kept in memory
+
+There is no database. Calls and transcripts are gone when the server stops. That
+is enough for a demo and keeps no personal data.

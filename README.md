@@ -4,37 +4,56 @@ A small Hindi voice project built on Sarvam's speech and language models.
 
 ## Status
 
-Started on December 25, 2026. The voice agent runs on your own computer. There
-is no web page of its own yet, so it uses Pipecat's test page.
+Started on December 25, 2026. It works on one computer: you write a complaint,
+a friend plays the helpline operator, and you get a result card. It is not
+online yet, so the operator has to use the same computer.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    Browser -- your voice --> STT[Speech to text]
-    STT --> LLM[Language model]
-    LLM --> TTS[Hindi voice]
-    TTS -- agent's voice --> Browser
+    You -- complaint --> Brief[Call brief]
+    Brief --> Agent[Hindi voice agent]
+    Agent <-- voice --> Operator[Friend playing the operator]
+    Agent -- transcript --> Check[Checks]
+    Check --> Card[Result card]
 ```
 
-You play the helpline operator and the agent plays the caller. Audio goes over
-WebRTC, and each call ends after 3 minutes. All names, addresses and numbers in
-this repo are made up.
+1. You write a complaint in Hinglish. Pukaar turns it into a short call brief,
+   and you check it.
+2. You send the operator link to a friend. It works for one call.
+3. The agent talks to your friend in Hindi. Each call ends after 3 minutes.
+4. You get a card with the complaint number, follow-up date, summary and
+   transcript.
+
+The card shows a complaint number only if the operator said it, the agent read
+it back, and the operator said yes. If anything is missing or unclear, the card
+says "Needs you".
+
+Pukaar never calls a real helpline. All names, addresses and numbers in this
+repo are made up.
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/) and a Sarvam API key. Calls use your
-Sarvam credits.
+You need [uv](https://docs.astral.sh/uv/), Node.js 22 or later and a Sarvam API
+key. Calls use your Sarvam credits.
 
-1. Copy `.env.example` to `.env` and set `SARVAM_API_KEY`.
+1. Copy `.env.example` to `.env`. Set `SARVAM_API_KEY` and `APP_PASSCODE`.
 2. Start the server from the repo root:
 
    ```bash
-   uv run --directory server bot.py -t webrtc
+   uv run --directory server uvicorn app:app --port 8000
    ```
 
-3. Open http://localhost:7860, connect, and allow the microphone. Headphones
-   help, because they stop the agent from hearing itself.
+3. In a second terminal, start the web page:
+
+   ```bash
+   npm --prefix web install
+   npm --prefix web run dev
+   ```
+
+4. Open http://localhost:3000. Open the operator link in a second window. Use
+   headphones, so the agent does not hear itself.
 
 ## Run the checks
 
@@ -43,6 +62,10 @@ cd server
 uv run ruff check .
 uv run ruff format --check .
 uv run pytest
+
+cd ../web
+npm run lint
+npm run build
 ```
 
 Choices and the reasons for them are in [docs/decisions.md](docs/decisions.md).
