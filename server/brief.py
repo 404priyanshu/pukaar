@@ -1,6 +1,6 @@
 """The facts the agent may use on a call, and the words it uses to say them."""
 
-from dataclasses import dataclass
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 HINDI_DIGITS = {
     "0": "शून्य",
@@ -24,12 +24,21 @@ def spoken_digits(number: str) -> str:
     return ", ".join(HINDI_DIGITS[digit] for digit in digits)
 
 
-@dataclass(frozen=True)
-class CallBrief:
-    caller_name: str
-    address: str
+class CallBrief(BaseModel):
+    model_config = ConfigDict(frozen=True, str_strip_whitespace=True)
+
+    caller_name: str = Field(min_length=2, max_length=80)
+    address: str = Field(min_length=5, max_length=200)
     consumer_number: str
-    problem: str
+    problem: str = Field(min_length=5, max_length=600)
+
+    @field_validator("consumer_number")
+    @classmethod
+    def only_digits(cls, value: str) -> str:
+        digits = value.replace(" ", "").replace("-", "")
+        if not (digits.isascii() and digits.isdigit() and 6 <= len(digits) <= 15):
+            raise ValueError("Consumer number must be 6 to 15 digits")
+        return digits
 
 
 # Every detail here is made up.
@@ -55,6 +64,8 @@ Facts you may use:
 - Address: {brief.address}
 - Consumer number, digit by digit: {spoken_digits(brief.consumer_number)}
 - Problem: {brief.problem}
+
+The facts may be written in English letters. Always say them in Hindi.
 
 Goal, in this order:
 1. Explain the problem and answer the operator's questions.

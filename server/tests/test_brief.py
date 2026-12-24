@@ -1,6 +1,7 @@
 import pytest
+from pydantic import ValidationError
 
-from brief import SAMPLE_BRIEF, opening_line, spoken_digits, system_prompt
+from brief import SAMPLE_BRIEF, CallBrief, opening_line, spoken_digits, system_prompt
 
 
 def test_spoken_digits_reads_one_digit_at_a_time():
@@ -28,3 +29,14 @@ def test_prompt_has_the_facts_and_the_safety_rules():
 
 def test_opening_line_names_the_person_we_call_for():
     assert SAMPLE_BRIEF.caller_name in opening_line(SAMPLE_BRIEF)
+
+
+def test_consumer_number_is_cleaned():
+    brief = CallBrief(**{**SAMPLE_BRIEF.model_dump(), "consumer_number": "4021 7785-36"})
+    assert brief.consumer_number == "4021778536"
+
+
+@pytest.mark.parametrize("bad", ["", "12345", "40217785AB", "1" * 16])
+def test_bad_consumer_number_is_rejected(bad):
+    with pytest.raises(ValidationError):
+        CallBrief(**{**SAMPLE_BRIEF.model_dump(), "consumer_number": bad})
