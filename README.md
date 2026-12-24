@@ -30,6 +30,10 @@ The card shows a complaint number only if the operator said it, the agent read
 it back, and the operator said yes. If anything is missing or unclear, the card
 says "Needs you".
 
+You can try another Sarvam voice with `SARVAM_TTS_MODEL` and `SARVAM_TTS_VOICE` in
+`.env`. Pukaar tests it when you set up a call. If it does not work, the call
+uses the default voice.
+
 Pukaar never calls a real helpline. All names, addresses and numbers in this
 repo are made up.
 
