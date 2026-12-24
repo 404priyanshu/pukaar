@@ -1,0 +1,28 @@
+[project]
+name = "pukaar-server"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "loguru>=0.7.3",
+    "pipecat-ai[runner,sarvam,webrtc]>=1.18",
+    "python-dotenv>=1.2.4",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.8",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
