@@ -19,6 +19,7 @@ export default function OperatorPage() {
   const { id } = useParams<{ id: string }>();
   const [step, setStep] = useState<Step>("loading");
   const [error, setError] = useState("");
+  const [cutShort, setCutShort] = useState(false);
   const speaker = useRef<HTMLAudioElement>(null);
   const call = useRef<VoiceCall | null>(null);
 
@@ -33,11 +34,19 @@ export default function OperatorPage() {
     return () => call.current?.hangUp();
   }, [id]);
 
+  function end() {
+    setStep("ended");
+    getOperatorState(id).then(
+      (state) => setCutShort(state.cut_short),
+      () => setCutShort(true),
+    );
+  }
+
   async function join() {
     setStep("joining");
     setError("");
     try {
-      call.current = await joinCall(id, speaker.current!, () => setStep("ended"));
+      call.current = await joinCall(id, speaker.current!, end);
       setStep("talking");
     } catch (problem) {
       setError(explain(problem));
@@ -85,8 +94,12 @@ export default function OperatorPage() {
       )}
       {step === "ended" && (
         <>
-          <h1>The call has ended</h1>
-          <p className="lead">Thank you. You can close this page.</p>
+          <h1>{cutShort ? "The call was cut short" : "The call has ended"}</h1>
+          <p className="lead">
+            {cutShort
+              ? "There was a technical problem. To try again, ask for a new link."
+              : "Thank you. You can close this page."}
+          </p>
         </>
       )}
     </div>

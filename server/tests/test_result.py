@@ -134,3 +134,13 @@ def test_a_time_does_not_block_a_confirmed_number(number, spoken, time):
     card = build_result(turns, draft, NOW)
     assert (card.status, card.complaint_number) == ("Done", number)
     assert card.follow_up_date == "2026-12-26"
+
+
+def test_a_confirmed_complaint_is_done_even_if_the_call_breaks_later():
+    turns = call(
+        "O: नंबर 4572 है, 24 घंटे में ठीक होगा",
+        "A: चार, पाँच, सात, दो। क्या यह सही है?",
+        "O: जी हाँ",
+    )
+    draft = Draft(complaint_number="4572", follow_up_quote="24 घंटे", summary="Ok.")
+    assert build_result(turns, draft, NOW, cut_short=True).status == "Done"

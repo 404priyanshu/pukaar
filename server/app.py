@@ -86,6 +86,7 @@ class CallState(BaseModel):
 class OperatorState(BaseModel):
     status: str
     link_expired: bool
+    cut_short: bool
 
 
 class Offer(BaseModel):
@@ -129,7 +130,9 @@ async def get_call(call: FoundCall) -> CallState:
 
 @app.get("/api/calls/{call_id}/operator")
 async def get_operator_state(call: FoundCall) -> OperatorState:
-    return OperatorState(status=call.status, link_expired=call.link_expired)
+    return OperatorState(
+        status=call.status, link_expired=call.link_expired, cut_short=call.cut_short
+    )
 
 
 @app.post("/api/calls/{call_id}/offer")
@@ -149,7 +152,12 @@ async def join_call(call: FoundCall, offer: Offer, request: Request) -> Answer:
             finish_call(
                 call,
                 lambda: run_call(
-                    transport, state.settings, call.voice, call.brief, call.transcript
+                    transport,
+                    state.settings,
+                    call.voice,
+                    call.brief,
+                    call.transcript,
+                    call.mark_cut_short,
                 ),
                 state.model.read_call,
             )

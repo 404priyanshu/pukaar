@@ -30,7 +30,11 @@ class Call:
     created: datetime = field(default_factory=now_in_india)
     status: Status = "waiting"
     transcript: list[Turn] = field(default_factory=list)
+    cut_short: bool = False
     result: ResultCard | None = None
+
+    def mark_cut_short(self) -> None:
+        self.cut_short = True
 
     @property
     def link_expired(self) -> bool:
@@ -48,6 +52,7 @@ async def finish_call(
         await talk()
     except Exception:
         logger.exception("The call stopped with an error")
+        call.mark_cut_short()
 
     call.status = "writing_result"
     draft = None
@@ -56,5 +61,5 @@ async def finish_call(
             draft = await read_call(call.transcript)
         except Exception:
             logger.exception("Could not read the call")
-    call.result = build_result(call.transcript, draft, now_in_india())
+    call.result = build_result(call.transcript, draft, now_in_india(), call.cut_short)
     call.status = "finished"

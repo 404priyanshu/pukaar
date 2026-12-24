@@ -127,7 +127,12 @@ def _safe_summary(summary: str) -> str:
     return summary
 
 
-def build_result(turns: list[Turn], draft: Draft | None, now: datetime) -> ResultCard:
+CUT_SHORT = "A technical problem cut the call short."
+
+
+def build_result(
+    turns: list[Turn], draft: Draft | None, now: datetime, cut_short: bool = False
+) -> ResultCard:
     if not any(turn.speaker == "operator" for turn in turns):
         reasons = ["The operator did not say anything."]
         number = date = None
@@ -141,6 +146,9 @@ def build_result(turns: list[Turn], draft: Draft | None, now: datetime) -> Resul
         date, date_problem = check_follow_up(turns, draft.follow_up_quote, now)
         reasons = [problem for problem in (number_problem, date_problem) if problem]
         summary = _safe_summary(draft.summary)
+    # If everything was confirmed before the problem, the complaint is still done.
+    if cut_short and reasons:
+        reasons.insert(0, CUT_SHORT)
     return ResultCard(
         status="Needs you" if reasons else "Done",
         reasons=reasons,

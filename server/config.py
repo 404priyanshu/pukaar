@@ -11,6 +11,10 @@ LLM_BASE_URL = "https://api.sarvam.ai/v2"
 
 CALL_LIMIT_SECONDS = 180
 GREETING_DELAY_SECONDS = 1
+# A reply normally starts in about one second. After this long, something is broken.
+REPLY_LIMIT_SECONDS = 8
+# Time to say sorry before a broken call is closed.
+GOODBYE_SECONDS = 8
 # 1.0 is the normal speed. In test calls, 1.0 felt too fast and 0.88 too slow.
 SPEAKING_PACE = 0.96
 OPERATOR_LINK_MINUTES = 30

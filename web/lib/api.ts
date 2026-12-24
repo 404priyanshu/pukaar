@@ -23,7 +23,11 @@ export type CallState = {
   result: Result | null;
 };
 
-export type OperatorState = { status: CallStatus; link_expired: boolean };
+export type OperatorState = {
+  status: CallStatus;
+  link_expired: boolean;
+  cut_short: boolean;
+};
 
 export class ApiError extends Error {
   constructor(
