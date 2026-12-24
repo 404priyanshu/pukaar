@@ -4,7 +4,7 @@ import json
 import pytest
 from websockets.asyncio.server import serve
 
-from config import DEFAULT_VOICE, Settings, Voice
+from config import DEFAULT_VOICE, SPEAKING_PACE, Settings, Voice
 from voice import build_tts, makes_sound, pick_voice
 
 OTHER = Voice("some-new-model", "some-voice")
@@ -44,6 +44,7 @@ async def sarvam():
 async def test_a_new_voice_is_used_when_it_works(sarvam):
     assert await pick_voice(SETTINGS, url=sarvam.url) == OTHER
     assert (sarvam.configs[0]["model"], sarvam.configs[0]["speaker"]) == (OTHER.model, OTHER.name)
+    assert sarvam.configs[0]["pace"] == SPEAKING_PACE
 
 
 async def test_a_refused_voice_falls_back(sarvam):

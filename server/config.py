@@ -10,6 +10,9 @@ DEFAULT_TTS_MODEL = "bulbul:v4-flash"
 LLM_BASE_URL = "https://api.sarvam.ai/v2"
 
 CALL_LIMIT_SECONDS = 180
+GREETING_DELAY_SECONDS = 1
+# 1.0 is the normal speed. The first test calls felt too fast.
+SPEAKING_PACE = 0.88
 OPERATOR_LINK_MINUTES = 30
 MIN_PASSCODE_LENGTH = 8
 

@@ -10,7 +10,7 @@ from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.services.sarvam.tts import TTS_MODEL_CONFIGS, SarvamTTSService
 from pipecat.workers.runner import WorkerRunner
 
-from config import DEFAULT_TTS_MODEL, DEFAULT_VOICE, Settings, Voice
+from config import DEFAULT_TTS_MODEL, DEFAULT_VOICE, SPEAKING_PACE, Settings, Voice
 
 TEST_WORD = "नमस्ते"
 TEST_SECONDS = 5
@@ -25,7 +25,9 @@ def build_tts(api_key: str, voice: Voice, **options) -> SarvamTTSService:
             model=voice.model,
             voice=voice.name,
             language="hi-IN",
-            min_buffer_size=30,
+            pace=SPEAKING_PACE,
+            # Smaller pieces start sooner but sound choppy.
+            min_buffer_size=50,
         ),
         **options,
     )

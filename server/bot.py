@@ -1,5 +1,7 @@
 """Hindi voice agent that plays the caller."""
 
+import asyncio
+
 from loguru import logger
 from pipecat.frames.frames import TTSSpeakFrame
 from pipecat.pipeline.pipeline import Pipeline
@@ -18,7 +20,7 @@ from pipecat.turns.user_turn_strategies import UserTurnStrategies
 from pipecat.workers.runner import WorkerRunner
 
 from brief import CallBrief, opening_line, system_prompt
-from config import CALL_LIMIT_SECONDS, LLM_MODEL, STT_MODEL, Settings, Voice
+from config import CALL_LIMIT_SECONDS, GREETING_DELAY_SECONDS, LLM_MODEL, STT_MODEL, Settings, Voice
 from result import Turn
 from time_limit import run_with_limit
 from voice import build_tts
@@ -88,6 +90,8 @@ def build_worker(
     @transport.event_handler("on_client_connected")
     async def on_client_connected(transport, client):
         logger.info("Operator connected")
+        # Give the operator a moment to be ready.
+        await asyncio.sleep(GREETING_DELAY_SECONDS)
         await worker.queue_frames([TTSSpeakFrame(opening_line(brief))])
 
     @transport.event_handler("on_client_disconnected")
