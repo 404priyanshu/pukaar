@@ -43,7 +43,7 @@ class FakeWebRTC:
 
 @pytest.fixture
 def client(monkeypatch):
-    async def fake_run_call(transport, settings, brief, transcript):
+    async def fake_run_call(transport, settings, voice, brief, transcript):
         transcript += [
             Turn(speaker="operator", text="नंबर 4572 है, 24 घंटे में ठीक होगा"),
             Turn(speaker="agent", text="चार, पाँच, सात, दो। सही है?"),
@@ -52,6 +52,8 @@ def client(monkeypatch):
 
     monkeypatch.setenv("SARVAM_API_KEY", "fake")
     monkeypatch.setenv("APP_PASSCODE", PASSCODE["X-Passcode"])
+    monkeypatch.setenv("SARVAM_TTS_MODEL", "")
+    monkeypatch.setenv("SARVAM_TTS_VOICE", "")
     monkeypatch.setattr(server, "run_call", fake_run_call)
     monkeypatch.setattr(server, "SmallWebRTCTransport", lambda *args: None)
     with TestClient(server.app) as client:

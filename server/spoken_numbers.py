@@ -85,6 +85,13 @@ _EVERYDAY_LETTERS = {"G", "K", "A", "E"}
 
 _REPEATS = {"डबल": 2, "double": 2, "ट्रिपल": 3, "triple": 3}
 
+_D = r"[0-9०-९]"
+# Clock times, such as "4:30-5:00" or "10-11 बजे". They are never part of a complaint number.
+_CLOCK_TIME = re.compile(
+    rf"(?<!{_D}){_D}{{1,2}}:{_D}{{2}}(?!{_D})"
+    rf"|(?<!{_D}){_D}{{1,2}}(\s*[-–]\s*{_D}{{1,2}})?(?=\s*(बजे|baje|am|pm)(?!\w))"
+)
+
 
 def simplify(text: str) -> str:
     """Remove spelling differences that do not change the word."""
@@ -122,7 +129,8 @@ def spoken_stream(text: str) -> str:
     """
     out: list[str] = []
     repeat = 1
-    for token in _TOKEN.findall(_NOT_A_DIGIT.sub(".", simplify(text))):
+    text = _CLOCK_TIME.sub(".", _NOT_A_DIGIT.sub(".", simplify(text)))
+    for token in _TOKEN.findall(text):
         if token in _REPEATS:
             repeat = _REPEATS[token]
             continue

@@ -1,6 +1,6 @@
 import pytest
 
-from spoken_numbers import NUMBER_WORDS, clean_number, contains_number
+from spoken_numbers import NUMBER_WORDS, clean_number, contains_number, spoken_stream
 
 
 @pytest.mark.parametrize(
@@ -59,3 +59,14 @@ def test_clean_number():
 
 def test_every_number_up_to_99_is_known():
     assert {str(n) for n in range(100)} <= set(NUMBER_WORDS.values())
+
+
+@pytest.mark.parametrize(
+    "text", ["कल शाम 4:30-5:00 बजे तक", "10:30 बजे", "सुबह 10-11 बजे", "४:३० तक", "kal 10-11 baje"]
+)
+def test_clock_times_are_not_numbers(text):
+    assert not any(c.isdigit() for c in spoken_stream(text))
+
+
+def test_a_number_next_to_a_time_is_still_found():
+    assert contains_number("नंबर 126547, कल 4:30-5:00 बजे", "126547")

@@ -1,12 +1,14 @@
 import pytest
 
-from config import CALL_LIMIT_SECONDS, DEFAULT_TTS_MODEL, load_settings
+from config import CALL_LIMIT_SECONDS, DEFAULT_VOICE, Voice, load_settings
 
 
 @pytest.fixture(autouse=True)
 def fake_env(monkeypatch):
     monkeypatch.setenv("SARVAM_API_KEY", "test")
     monkeypatch.setenv("APP_PASSCODE", "test-passcode")
+    monkeypatch.delenv("SARVAM_TTS_MODEL", raising=False)
+    monkeypatch.delenv("SARVAM_TTS_VOICE", raising=False)
 
 
 def test_call_limit_is_three_minutes():
@@ -19,12 +21,14 @@ def test_missing_voice_model_uses_the_default(monkeypatch, value):
         monkeypatch.delenv("SARVAM_TTS_MODEL", raising=False)
     else:
         monkeypatch.setenv("SARVAM_TTS_MODEL", value)
-    assert load_settings().tts_model == DEFAULT_TTS_MODEL
+    assert load_settings().voice == DEFAULT_VOICE
 
 
 def test_voice_model_comes_from_the_environment(monkeypatch):
     monkeypatch.setenv("SARVAM_TTS_MODEL", "some-model")
-    assert load_settings().tts_model == "some-model"
+    assert load_settings().voice == Voice("some-model", DEFAULT_VOICE.name)
+    monkeypatch.setenv("SARVAM_TTS_VOICE", "some-voice")
+    assert load_settings().voice == Voice("some-model", "some-voice")
 
 
 def test_missing_api_key_is_a_clear_error(monkeypatch):

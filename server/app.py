@@ -24,7 +24,9 @@ from brief import CallBrief
 from calls import Call, finish_call
 from config import load_settings
 from language_model import BriefDraft, LanguageModel
+from logs import set_up_logs
 from result import ResultCard
+from voice import pick_voice
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
@@ -32,6 +34,7 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.settings = load_settings()
+    set_up_logs(app.state.settings)
     app.state.model = LanguageModel(app.state.settings)
     app.state.webrtc = SmallWebRTCRequestHandler()
     app.state.calls = {}
@@ -109,7 +112,7 @@ async def create_brief(complaint: Complaint, request: Request) -> BriefDraft:
 
 @app.post("/api/calls", dependencies=[Passcode])
 async def create_call(brief: CallBrief, request: Request) -> NewCall:
-    call = Call(brief)
+    call = Call(brief, voice=await pick_voice(request.app.state.settings))
     request.app.state.calls[call.id] = call
     return NewCall(id=call.id)
 
@@ -145,7 +148,9 @@ async def join_call(call: FoundCall, offer: Offer, request: Request) -> Answer:
         task = asyncio.create_task(
             finish_call(
                 call,
-                lambda: run_call(transport, state.settings, call.brief, call.transcript),
+                lambda: run_call(
+                    transport, state.settings, call.voice, call.brief, call.transcript
+                ),
                 state.model.read_call,
             )
         )

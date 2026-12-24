@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 from loguru import logger
 
 from brief import CallBrief
-from config import OPERATOR_LINK_MINUTES
+from config import DEFAULT_VOICE, OPERATOR_LINK_MINUTES, Voice
 from result import Draft, ResultCard, Turn, build_result
 
 INDIA = ZoneInfo("Asia/Kolkata")
@@ -25,6 +25,7 @@ def now_in_india() -> datetime:
 @dataclass
 class Call:
     brief: CallBrief
+    voice: Voice = DEFAULT_VOICE
     id: str = field(default_factory=lambda: secrets.token_urlsafe(16))
     created: datetime = field(default_factory=now_in_india)
     status: Status = "waiting"

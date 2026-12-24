@@ -24,6 +24,7 @@ def test_prompt_has_the_facts_and_the_safety_rules():
     assert SAMPLE_BRIEF.address in prompt
     assert spoken_digits(SAMPLE_BRIEF.consumer_number) in prompt
     assert "Never guess" in prompt
+    assert "Never say that the name is not needed" in prompt
     assert "AI assistant" in prompt
 
 

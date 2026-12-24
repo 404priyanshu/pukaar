@@ -111,3 +111,26 @@ def test_summary_cannot_bring_in_a_number():
 def test_failed_reading_and_silent_operator_need_you():
     assert build_result(GOOD_CALL, None, NOW).status == "Needs you"
     assert build_result(call("A: नमस्ते"), GOOD, NOW).status == "Needs you"
+
+
+@pytest.mark.parametrize(
+    ("number", "spoken", "time"),
+    [
+        ("12654", "एक, दो, छह, पाँच, चार", "4:30-5:00"),
+        ("126547", "एक, दो, छह, पाँच, चार, सात", "4:30-5:00"),
+        ("1265", "एक, दो, छह, पाँच", "10-11"),
+    ],
+)
+def test_a_time_does_not_block_a_confirmed_number(number, spoken, time):
+    """Taken from the first real test call."""
+    turns = call(
+        f"O: शिकायत नंबर है आपका {number}।",
+        f"A: मैं नंबर दोहराती हूँ: {spoken}। क्या यह सही है?",
+        "O: जी सही है जी।",
+        "A: यह समस्या कब तक ठीक हो जाएगी?",
+        f"O: हो सकता है कि कल शाम {time} बजे तक ठीक हो जानी चाहिए।",
+    )
+    draft = Draft(complaint_number=number, follow_up_quote=f"कल शाम {time} बजे तक", summary="Ok.")
+    card = build_result(turns, draft, NOW)
+    assert (card.status, card.complaint_number) == ("Done", number)
+    assert card.follow_up_date == "2026-12-26"

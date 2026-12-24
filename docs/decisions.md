@@ -20,8 +20,10 @@ provider or hosted audio service, so there are no extra accounts or costs.
 
 ## 2026-12-25: Voice model set by an environment variable
 
-The voice can change without a code change. If the variable is empty, the
-server uses `bulbul:v4-flash`.
+The voice can change without a code change. The default is `bulbul:v4-flash`. If
+another voice is set, the server makes it say one word before each call. If there
+is no sound, the call uses the default. A voice that fails in the middle of a
+call is not replaced.
 
 ## 2026-12-25: Time limit and passcode
 
@@ -63,3 +65,8 @@ Vague words such as "soon" give no date.
 
 There is no database. Calls and transcripts are gone when the server stops. That
 is enough for a demo and keeps no personal data.
+
+## 2026-12-25: Logs leave out the conversation
+
+Pipecat's debug logs print every word of a call, so only important events are
+logged. The API key, the passcode and any voice set in `.env` are hidden.

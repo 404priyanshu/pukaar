@@ -1,5 +1,7 @@
 """Hindi voice agent that plays the caller."""
 
+import asyncio
+
 from loguru import logger
 from pipecat.frames.frames import TTSSpeakFrame
 from pipecat.pipeline.pipeline import Pipeline
@@ -11,7 +13,6 @@ from pipecat.processors.aggregators.llm_response_universal import (
 )
 from pipecat.services.sarvam.llm import SarvamLLMService
 from pipecat.services.sarvam.stt import SarvamRealtimeSTTService
-from pipecat.services.sarvam.tts import SarvamTTSService
 from pipecat.transports.base_transport import BaseTransport
 from pipecat.turns.user_start import ExternalUserTurnStartStrategy
 from pipecat.turns.user_stop import ExternalUserTurnStopStrategy
@@ -19,15 +20,20 @@ from pipecat.turns.user_turn_strategies import UserTurnStrategies
 from pipecat.workers.runner import WorkerRunner
 
 from brief import CallBrief, opening_line, system_prompt
-from config import CALL_LIMIT_SECONDS, LLM_MODEL, STT_MODEL, TTS_VOICE, Settings
+from config import CALL_LIMIT_SECONDS, GREETING_DELAY_SECONDS, LLM_MODEL, STT_MODEL, Settings, Voice
 from result import Turn
 from time_limit import run_with_limit
+from voice import build_tts
 
 STILL_THERE_LINE = "हैलो, क्या आपको मेरी आवाज़ आ रही है?"
 
 
 def build_worker(
-    transport: BaseTransport, settings: Settings, brief: CallBrief, transcript: list[Turn]
+    transport: BaseTransport,
+    settings: Settings,
+    voice: Voice,
+    brief: CallBrief,
+    transcript: list[Turn],
 ) -> PipelineWorker:
     stt = SarvamRealtimeSTTService(
         api_key=settings.sarvam_api_key,
@@ -50,15 +56,7 @@ def build_worker(
             system_instruction=system_prompt(brief),
         ),
     )
-    tts = SarvamTTSService(
-        api_key=settings.sarvam_api_key,
-        settings=SarvamTTSService.Settings(
-            model=settings.tts_model,
-            voice=TTS_VOICE,
-            language="hi-IN",
-            min_buffer_size=30,
-        ),
-    )
+    tts = build_tts(settings.sarvam_api_key, voice)
 
     # Sarvam detects when the operator starts and stops speaking.
     user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
@@ -92,6 +90,8 @@ def build_worker(
     @transport.event_handler("on_client_connected")
     async def on_client_connected(transport, client):
         logger.info("Operator connected")
+        # Give the operator a moment to be ready.
+        await asyncio.sleep(GREETING_DELAY_SECONDS)
         await worker.queue_frames([TTSSpeakFrame(opening_line(brief))])
 
     @transport.event_handler("on_client_disconnected")
@@ -117,10 +117,14 @@ def build_worker(
 
 
 async def run_call(
-    transport: BaseTransport, settings: Settings, brief: CallBrief, transcript: list[Turn]
+    transport: BaseTransport,
+    settings: Settings,
+    voice: Voice,
+    brief: CallBrief,
+    transcript: list[Turn],
 ) -> None:
     """Run one call to its end. Turns are added to the transcript as they happen."""
     runner = WorkerRunner(handle_sigint=False)
-    await runner.add_workers(build_worker(transport, settings, brief, transcript))
+    await runner.add_workers(build_worker(transport, settings, voice, brief, transcript))
     if await run_with_limit(runner.run, runner.cancel, CALL_LIMIT_SECONDS):
         logger.info("Call ended at the time limit")
