@@ -1,0 +1,86 @@
+export type Brief = {
+  caller_name: string;
+  address: string;
+  consumer_number: string;
+  problem: string;
+};
+
+export type CallStatus = "waiting" | "in_call" | "writing_result" | "finished";
+
+export type Result = {
+  status: "Done" | "Needs you";
+  reasons: string[];
+  complaint_number: string | null;
+  follow_up_date: string | null;
+  summary: string;
+  transcript: { speaker: "agent" | "operator"; text: string }[];
+};
+
+export type CallState = {
+  status: CallStatus;
+  link_expired: boolean;
+  brief: Brief;
+  result: Result | null;
+};
+
+export type OperatorState = { status: CallStatus; link_expired: boolean };
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, passcode?: string, body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method: body === undefined ? "GET" : "POST",
+      cache: "no-store",
+      headers: {
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(passcode === undefined ? {} : { "X-Passcode": encodeURIComponent(passcode) }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, "Could not reach the server.");
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = typeof data?.detail === "string" ? data.detail : null;
+    throw new ApiError(
+      response.status,
+      detail ??
+        (response.status === 422
+          ? "Please check the details and try again."
+          : "Something went wrong. Is the server running?"),
+    );
+  }
+  return data as T;
+}
+
+export const readComplaint = (text: string, passcode: string) =>
+  request<Brief>("/briefs", passcode, { text });
+
+export const createCall = (brief: Brief, passcode: string) =>
+  request<{ id: string }>("/calls", passcode, brief);
+
+export const getCall = (id: string, passcode: string) =>
+  request<CallState>(`/calls/${encodeURIComponent(id)}`, passcode);
+
+export const getOperatorState = (id: string) =>
+  request<OperatorState>(`/calls/${encodeURIComponent(id)}/operator`);
+
+export const sendOffer = (id: string, sdp: string) =>
+  request<{ sdp: string }>(`/calls/${encodeURIComponent(id)}/offer`, undefined, { sdp });
+
+export const messageOf = (error: unknown) =>
+  error instanceof Error ? error.message : "Something went wrong.";
+
+const PASSCODE_KEY = "pukaar-passcode";
+export const savePasscode = (passcode: string) => sessionStorage.setItem(PASSCODE_KEY, passcode);
+export const savedPasscode = () => sessionStorage.getItem(PASSCODE_KEY) ?? "";
