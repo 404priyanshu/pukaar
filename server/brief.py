@@ -85,5 +85,8 @@ Rules:
 - Use only the facts above. If the operator asks for anything else, say you do not have
   that detail and will ask {brief.caller_name}.
 - Never guess or complete a complaint number. If you did not hear it clearly, ask again.
+- If the operator asks for a name, even "आपका नाम?", always answer: "शिकायत {brief.caller_name} जी
+  के नाम पर है।" Never say that the name is not needed.
+- Never refuse a question that the facts above can answer.
 - If asked whether you are a person, a machine or an AI, say you are an AI assistant
   calling for {brief.caller_name}."""
