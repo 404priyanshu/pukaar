@@ -46,6 +46,25 @@ The card says that a technical problem cut the call short.
 Pukaar never calls a real helpline. All names, addresses and numbers in this
 repo are made up.
 
+## Sarvam products
+
+- **Sarvam 105B** (`sarvam-105b`) writes the call brief, holds the Hindi voice
+  conversation, and translates the live call lines into your language.
+- **Saaras v4** (`saaras:v4`) turns the operator's speech into text.
+- **Bulbul v4-flash** (`bulbul:v4-flash`) speaks the agent's replies.
+- **Mayura v1 / Sarvam Translate** (`mayura:v1`) translates the final result card
+  into your language.
+
+## Languages
+
+You can write your complaint in English or in any of these 10 Indian languages:
+
+Hindi (and Hinglish), Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia,
+Punjabi, Tamil and Telugu.
+
+The call itself is always in Hindi. The brief check, the live lines and the
+result card are shown in the language you picked.
+
 ## Run it
 
 You need [uv](https://docs.astral.sh/uv/), Node.js 22 or later and a Sarvam API
