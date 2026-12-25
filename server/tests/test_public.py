@@ -1,8 +1,10 @@
 """People without the passcode: what they can do, and where they are stopped."""
 
+import asyncio
 import json
 from datetime import timedelta
 
+import httpx
 import pytest
 from test_app import PASSCODE, TAMIL_BRIEF, client, new_call, wait_for_result  # noqa: F401
 
@@ -112,6 +114,24 @@ def test_one_visitor_cannot_use_all_the_calls(public):
     assert set_up(public, "a").status_code == 200
     assert set_up(public, "a").status_code == 429
     assert set_up(public, "b").status_code == 200
+
+
+async def test_many_requests_at_once_cannot_pass_the_limit(public, monkeypatch):
+    async def slow_voice(settings):
+        # Lets the other requests run before this one ends.
+        await asyncio.to_thread(lambda: None)
+        return settings.voice
+
+    monkeypatch.setattr(server, "pick_voice", slow_voice)
+    transport = httpx.ASGITransport(server.app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as web:
+
+        async def ask(name):
+            reply = await web.post("/api/calls", json=BODY, headers=visitor(name))
+            return reply.status_code
+
+        assert (await asyncio.gather(*(ask("a") for _ in range(10)))).count(200) == 3
+        assert (await asyncio.gather(*(ask(name) for name in "bcdefg"))).count(200) == 1
 
 
 def test_a_failed_connection_does_not_count(public):
