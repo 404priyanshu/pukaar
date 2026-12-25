@@ -2,17 +2,17 @@
 
 import asyncio
 import secrets
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Annotated, Literal, Self
 from urllib.parse import unquote
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, WebSocket
 from fastapi.responses import JSONResponse
 from loguru import logger
-from pipecat.transports.base_transport import TransportParams
+from pipecat.transports.base_transport import BaseTransport, TransportParams
 from pipecat.transports.smallwebrtc.connection import IceServer, SmallWebRTCConnection
 from pipecat.transports.smallwebrtc.request_handler import (
     SmallWebRTCRequest,
@@ -20,16 +20,18 @@ from pipecat.transports.smallwebrtc.request_handler import (
 )
 from pipecat.transports.smallwebrtc.transport import SmallWebRTCTransport
 from pydantic import BaseModel, Field, model_validator
+from starlette.datastructures import State
 
 from bot import run_call
 from brief import CallBrief
-from calls import Call, drop_old_calls, finish_call, now_in_india
-from config import load_settings
+from calls import NOBODY_ANSWERED, Call, drop_old_calls, finish_call, now_in_india
+from config import PhoneLine, load_settings
 from language_model import BriefDraft, LanguageModel
 from languages import HINDI, LANGUAGES, Mayura
 from limits import LimitReached, PublicLimits
 from live_number import NumberCheck
 from logs import set_up_logs
+from phone import PhoneError, answer_xml, dial, open_audio
 from relay import RelayServer, for_server, get_relay
 from result import ResultCard, Turn
 from voice import pick_voice
@@ -166,12 +168,20 @@ class CallState(BaseModel):
     transcript: list[Turn]
     number_check: NumberCheck
     result: ResultCard | None
+    # Who Pukaar may phone for this call. Empty when it has no phone line.
+    contacts: list[str]
+    contact: str | None
+    phone_problem: str | None
 
 
 class OperatorState(BaseModel):
     status: str
     link_expired: bool
     cut_short: bool
+
+
+class PhoneRequest(BaseModel):
+    contact: str = Field(max_length=80)
 
 
 class Offer(BaseModel):
@@ -250,7 +260,8 @@ async def create_call(new: CallRequest, visitor: Visitor, request: Request) -> N
 
 
 @app.get("/api/calls/{call_id}")
-async def get_call(call: OwnCall) -> CallState:
+async def get_call(call: OwnCall, request: Request) -> CallState:
+    call.check_ringing()
     return CallState(
         status=call.status,
         link_expired=call.link_expired,
@@ -260,7 +271,91 @@ async def get_call(call: OwnCall) -> CallState:
         transcript=call.transcript,
         number_check=call.number_check,
         result=call.result,
+        contacts=list(phone_contacts(call, request)),
+        contact=call.contact,
+        phone_problem=call.phone_problem,
     )
+
+
+def phone_contacts(call: Call, request: Request) -> dict[str, str]:
+    """Nobody without the passcode can make Pukaar call a real phone."""
+    line = request.app.state.settings.phone
+    return line.contacts if line and call.visitor is None else {}
+
+
+def phone_path(call: Call) -> str:
+    return f"/api/phone/{call.id}/{call.phone_key}"
+
+
+@app.post("/api/calls/{call_id}/phone")
+async def call_phone(call: OwnCall, wanted: PhoneRequest, request: Request) -> None:
+    state = request.app.state
+    number = phone_contacts(call, request).get(wanted.contact)
+    if number is None:
+        raise HTTPException(403, "Pukaar is not allowed to call this contact")
+    check_can_join(call, request)
+    state.limits.check_phone_call(state.calls.values())
+    call.start_ringing(wanted.contact)
+    try:
+        await dial(state.settings.phone, state.web, number, phone_path(call))
+    except PhoneError as error:
+        call.stop_ringing(str(error))
+        raise HTTPException(502, str(error)) from error
+    state.limits.count_phone_call()
+
+
+# Only the phone service knows these addresses. The key in them is new for each call.
+
+
+def find_phone_call(call_id: str, key: str, app: FastAPI) -> tuple[Call, PhoneLine]:
+    call = app.state.calls.get(call_id)
+    line = app.state.settings.phone
+    if not call or not line or not secrets.compare_digest(key.encode(), call.phone_key.encode()):
+        raise HTTPException(404, "Call not found")
+    return call, line
+
+
+@app.post("/api/phone/{call_id}/{key}/answer")
+async def phone_answered(call_id: str, key: str, request: Request) -> Response:
+    call, line = find_phone_call(call_id, key, request.app)
+    if call.status != "ringing":
+        return Response("<Response><Hangup/></Response>", media_type="application/xml")
+    return Response(answer_xml(line, phone_path(call)), media_type="application/xml")
+
+
+@app.post("/api/phone/{call_id}/{key}/hangup")
+async def phone_ended(call_id: str, key: str, request: Request) -> None:
+    call, _ = find_phone_call(call_id, key, request.app)
+    call.stop_ringing(NOBODY_ANSWERED)
+
+
+@app.websocket("/api/phone/{call_id}/{key}/audio")
+async def phone_audio(socket: WebSocket, call_id: str, key: str) -> None:
+    try:
+        call, line = find_phone_call(call_id, key, socket.app)
+    except HTTPException:
+        await socket.close()
+        return
+    if call.status != "ringing":
+        await socket.close()
+        return
+    # Taken before the first wait, so that a second connection cannot join the same call.
+    call.status = "in_call"
+    call.answered = now_in_india()
+    state = socket.app.state
+    try:
+        await socket.accept()
+        async with asyncio.timeout(10):
+            transport = await open_audio(socket, line, state.web)
+    except Exception as error:
+        logger.error(f"Could not open the audio of a phone call: {type(error).__name__}")
+        call.status = "ringing"
+        call.answered = None
+        call.stop_ringing("The phone was answered, but the sound did not connect.")
+        with suppress(Exception):
+            await socket.close()
+        return
+    await talk(state, call, transport)
 
 
 # The operator has no passcode. The link itself is the key, and it works for one call.
@@ -280,6 +375,23 @@ def check_can_join(call: Call, request: Request) -> None:
         raise HTTPException(409, "This call has already been answered")
     if call.visitor is not None:
         request.app.state.limits.check_line_is_free(request.app.state.calls.values())
+
+
+async def talk(state: State, call: Call, transport: BaseTransport) -> None:
+    await finish_call(
+        call,
+        lambda: run_call(
+            transport,
+            state.settings,
+            call.voice,
+            call.spoken or call.brief,
+            call.transcript,
+            call.mark_cut_short,
+        ),
+        state.model.read_call,
+        state.model.translate,
+        state.mayura.translate,
+    )
 
 
 @app.get("/api/calls/{call_id}/relay", response_model_exclude_none=True)
@@ -310,22 +422,7 @@ async def join_call(call: FoundCall, offer: Offer, request: Request) -> Answer:
         transport = SmallWebRTCTransport(
             connection, TransportParams(audio_in_enabled=True, audio_out_enabled=True)
         )
-        task = asyncio.create_task(
-            finish_call(
-                call,
-                lambda: run_call(
-                    transport,
-                    state.settings,
-                    call.voice,
-                    call.spoken or call.brief,
-                    call.transcript,
-                    call.mark_cut_short,
-                ),
-                state.model.read_call,
-                state.model.translate,
-                state.mayura.translate,
-            )
-        )
+        task = asyncio.create_task(talk(state, call, transport))
         state.running.add(task)
         task.add_done_callback(state.running.discard)
 

@@ -5,7 +5,7 @@ export type Brief = {
   problem: string;
 };
 
-export type CallStatus = "waiting" | "in_call" | "writing_result" | "finished";
+export type CallStatus = "waiting" | "ringing" | "in_call" | "writing_result" | "finished";
 
 export type Turn = {
   speaker: "agent" | "operator";
@@ -41,6 +41,10 @@ export type CallState = {
   transcript: Turn[];
   number_check: NumberCheck;
   result: Result | null;
+  /** Who Pukaar may phone for this call. Empty when it cannot call real phones. */
+  contacts: string[];
+  contact: string | null;
+  phone_problem: string | null;
 };
 
 /** Whether people without the passcode can set up calls, and how many are left today. */
@@ -113,6 +117,14 @@ export const createCall = (
 
 export const getCall = (id: string, passcode: string) =>
   request<CallState>(`/calls/${encodeURIComponent(id)}`, passcode, undefined, savedCallKey(id));
+
+export const callPhone = (id: string, contact: string) =>
+  request<null>(
+    `/calls/${encodeURIComponent(id)}/phone`,
+    savedPasscode(),
+    { contact },
+    savedCallKey(id),
+  );
 
 export const getOperatorState = (id: string) =>
   request<OperatorState>(`/calls/${encodeURIComponent(id)}/operator`);

@@ -520,6 +520,12 @@ h2 {
   width: 100%;
 }
 
+.contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
 /* The reversed direction keeps the newest line in view. The box has one child, so the
    lines inside it keep their order. */
 .log {

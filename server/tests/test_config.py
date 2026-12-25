@@ -9,7 +9,7 @@ def fake_env(monkeypatch):
     monkeypatch.setenv("APP_PASSCODE", "test-passcode")
     monkeypatch.delenv("SARVAM_TTS_MODEL", raising=False)
     monkeypatch.delenv("SARVAM_TTS_VOICE", raising=False)
-    for name in ("PUBLIC_CALLS_PER_DAY", "USAGE_FILE", "TURN_KEY_ID", "TURN_KEY_API_TOKEN"):
+    for name in ("PUBLIC_CALLS_PER_DAY", "USAGE_FILE", "TURN_KEY_ID", "TURN_KEY_API_TOKEN", *PHONE):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -67,3 +67,42 @@ def test_half_a_relay_key_is_a_clear_error(monkeypatch, name):
     monkeypatch.setenv(name, "something")
     with pytest.raises(RuntimeError, match="TURN_KEY_ID"):
         load_settings()
+
+
+PHONE = {
+    "VOBIZ_AUTH_ID": "MA_TEST",
+    "VOBIZ_AUTH_TOKEN": "secret-token",
+    "VOBIZ_PHONE_NUMBER": "+91 80000 00000",
+    "PUBLIC_URL": "https://pukaar.test/",
+    "PHONE_CONTACTS": "Me:+91 98000-00000, Riya:+919811111111",
+}
+
+
+def test_real_phone_calls_are_off_unless_set(monkeypatch):
+    assert load_settings().phone is None
+    for name, value in PHONE.items():
+        monkeypatch.setenv(name, value)
+    line = load_settings().phone
+    assert line.number == "+918000000000"
+    assert line.public_url == "https://pukaar.test"
+    assert line.contacts == {"Me": "+919800000000", "Riya": "+919811111111"}
+    assert "secret-token" not in repr(line) and "+91" not in repr(line)
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("VOBIZ_AUTH_TOKEN", ""),
+        ("PUBLIC_URL", "http://pukaar.test"),
+        ("VOBIZ_PHONE_NUMBER", "8000000000"),
+        ("PHONE_CONTACTS", "+919800000000"),
+        ("PHONE_CONTACTS", "Me:98000"),
+    ],
+)
+def test_a_wrong_phone_setting_is_a_clear_error(monkeypatch, name, value):
+    for known, good in PHONE.items():
+        monkeypatch.setenv(known, good)
+    monkeypatch.setenv(name, value)
+    with pytest.raises(RuntimeError, match=name) as error:
+        load_settings()
+    assert "98000" not in str(error.value).replace("+919800000000", "")

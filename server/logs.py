@@ -11,6 +11,8 @@ def private_values(settings: Settings) -> list[str]:
     values = [settings.sarvam_api_key, settings.passcode]
     if settings.turn_key_id:
         values += [settings.turn_key_id, settings.turn_key_secret]
+    if line := settings.phone:
+        values += [line.auth_id, line.auth_token, line.number, *line.contacts.values()]
     if settings.voice.model != DEFAULT_VOICE.model:
         values.append(settings.voice.model)
     if settings.voice.name != DEFAULT_VOICE.name:
