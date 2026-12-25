@@ -18,11 +18,20 @@ export type Result = {
   transcript: Turn[];
 };
 
+export type NumberCheck = {
+  number: string | null;
+  said: boolean;
+  read_back: boolean;
+  confirmed: boolean;
+};
+
 export type CallState = {
   status: CallStatus;
   link_expired: boolean;
+  seconds: number;
   brief: Brief;
   transcript: Turn[];
+  number_check: NumberCheck;
   result: Result | null;
 };
 

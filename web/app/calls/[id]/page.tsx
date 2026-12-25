@@ -13,11 +13,12 @@ import {
   savePasscode,
   savedPasscode,
 } from "@/lib/api";
+import { Field, FilledBrief, Hero, NumberRow, Sheet } from "../../sheet";
 
 const STATUS_TEXT = {
   waiting: "Waiting for the operator to join",
   in_call: "On the call",
-  writing_result: "Writing your result card",
+  writing_result: "Filling in the result",
   finished: "Finished",
 };
 
@@ -63,64 +64,77 @@ export default function CallPage() {
       setPasscode(typed);
     };
     return (
-      <form onSubmit={unlock} className="stack">
-        <h1>Enter the passcode to see this call</h1>
-        <label>
-          Passcode
-          <input
-            required
-            type="password"
-            autoComplete="off"
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
-          />
-        </label>
-        {passcode !== null && <p role="alert">{error.message}</p>}
-        <button>Show the call</button>
-      </form>
+      <Hero title="Enter the passcode to see this call">
+        <form onSubmit={unlock} className="unlock">
+          <label className="passcode">
+            Passcode
+            <input
+              required
+              type="password"
+              autoComplete="off"
+              value={typed}
+              onChange={(event) => setTyped(event.target.value)}
+            />
+          </label>
+          {passcode !== null && <p role="alert">{error.message}</p>}
+          <button>Show the call</button>
+        </form>
+      </Hero>
     );
   }
   if (error?.status === 404) {
     return (
-      <Ended title="This call was not found">
-        Calls are kept only while the server is running.
-      </Ended>
+      <Hero title="This call was not found">
+        <p>Calls are kept only while the server is running.</p>
+        <Link href="/">Start again</Link>
+      </Hero>
     );
   }
   if (call?.link_expired) {
-    return <Ended title="The operator link has expired">Nobody joined within 30 minutes.</Ended>;
+    return (
+      <Hero title="The operator link has expired">
+        <p>Nobody joined within 30 minutes.</p>
+        <Link href="/">Start again</Link>
+      </Hero>
+    );
   }
-  if (call?.result) return <ResultCard result={call.result} />;
+  if (!call) {
+    return (
+      <Hero title="Loading…">
+        {error && <p role="alert">{error.message} Trying again…</p>}
+      </Hero>
+    );
+  }
 
+  const { status, result } = call;
+  const done = result?.status === "Done";
+  const title = result ? (done ? "Complaint registered" : "Needs you") : STATUS_TEXT[status];
   return (
-    <div className="stack">
-      <h1 aria-live="polite">{call ? STATUS_TEXT[call.status] : "Loading…"}</h1>
+    <div className={status === "waiting" ? undefined : "call-first"}>
+      <Sheet
+        title={title}
+        live={status === "in_call"}
+        seconds={status === "waiting" ? undefined : call.seconds}
+      >
+        <div className="body">
+          <FilledBrief brief={call.brief} />
+          {result ? (
+            <ResultPart result={result} />
+          ) : status === "waiting" ? (
+            <OperatorLink id={id} />
+          ) : (
+            <div className="part log" role="log" aria-label="Live transcript" tabIndex={0}>
+              {call.transcript.length > 0 ? (
+                <Transcript turns={call.transcript} />
+              ) : (
+                <p className="quiet-text">Waiting for the first words…</p>
+              )}
+            </div>
+          )}
+        </div>
+        <NumberRow check={call.number_check} missing={!!result} />
+      </Sheet>
       {error && <p role="alert">{error.message} Trying again…</p>}
-      {call?.status === "waiting" && <OperatorLink id={id} />}
-      {(call?.status === "in_call" || call?.status === "writing_result") && (
-        <>
-          <p className="lead">
-            Each line appears after it is spoken. The result card comes when the call ends.
-          </p>
-          <div className="card live" role="log" aria-label="Live transcript" tabIndex={0}>
-            {call.transcript.length > 0 ? (
-              <Transcript turns={call.transcript} />
-            ) : (
-              <p className="lead">Waiting for the first words…</p>
-            )}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-function Ended({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="stack">
-      <h1>{title}</h1>
-      <p className="lead">{children}</p>
-      <Link href="/">Start again</Link>
     </div>
   );
 }
@@ -129,12 +143,10 @@ function OperatorLink({ id }: { id: string }) {
   const [copied, setCopied] = useState(false);
   const link = `${window.location.origin}/operator/${id}`;
   return (
-    <>
-      <p className="lead">
-        Send this link to the friend who plays the helpline operator. It works for one call.
-      </p>
-      <label>
-        Operator link
+    <div className="part intro">
+      <h2>Send this link to the friend who plays the operator</h2>
+      <label className="copy">
+        <span className="sr-only">Operator link</span>
         <input readOnly value={link} onFocus={(event) => event.target.select()} />
       </label>
       <button
@@ -147,7 +159,8 @@ function OperatorLink({ id }: { id: string }) {
       >
         {copied ? "Copied" : "Copy the link"}
       </button>
-    </>
+      <p>It works for one call, and expires after 30 minutes.</p>
+    </div>
   );
 }
 
@@ -155,7 +168,7 @@ function Transcript({ turns }: { turns: Turn[] }) {
   return (
     <ol className="transcript">
       {turns.map((turn, index) => (
-        <li key={index}>
+        <li key={index} className={turn.speaker}>
           <strong>{turn.speaker === "agent" ? "Pukaar" : "Operator"}</strong>
           <span lang="hi">{turn.text}</span>
         </li>
@@ -164,8 +177,7 @@ function Transcript({ turns }: { turns: Turn[] }) {
   );
 }
 
-function ResultCard({ result }: { result: Result }) {
-  const done = result.status === "Done";
+function ResultPart({ result }: { result: Result }) {
   const date =
     result.follow_up_date &&
     new Date(`${result.follow_up_date}T00:00:00`).toLocaleDateString("en-IN", {
@@ -175,33 +187,28 @@ function ResultCard({ result }: { result: Result }) {
       year: "numeric",
     });
   return (
-    <div className="stack">
-      <article className="card">
-        <p className={done ? "status done" : "status needs"}>{result.status}</p>
-        <h1>{done ? "Your complaint is registered" : "Please check this call"}</h1>
-        {result.reasons.length > 0 && (
-          <ul>
+    <div className="part result">
+      {result.reasons.length > 0 && (
+        <div className="field">
+          <span className="label">Please check</span>
+          <ul className="red">
             {result.reasons.map((reason) => (
               <li key={reason}>{reason}</li>
             ))}
           </ul>
-        )}
-        <dl>
-          <dt>Complaint number</dt>
-          <dd className={result.complaint_number ? "number" : "missing"}>
-            {result.complaint_number ?? "Not confirmed"}
-          </dd>
-          <dt>Follow up on</dt>
-          <dd className={date ? undefined : "missing"}>{date || "Not clear"}</dd>
-          <dt>Summary</dt>
-          <dd>{result.summary}</dd>
-        </dl>
-        <details open={!done}>
-          <summary>Transcript</summary>
-          {result.transcript.length === 0 && <p>Nobody spoke on this call.</p>}
-          <Transcript turns={result.transcript} />
-        </details>
-      </article>
+        </div>
+      )}
+      <Field label="Follow up on">
+        {date ? <p className="date">{date}</p> : <p className="red">Not clear</p>}
+      </Field>
+      <Field label="Summary">
+        <p>{result.summary}</p>
+      </Field>
+      <details>
+        <summary>Read the full call</summary>
+        {result.transcript.length === 0 && <p>Nobody spoke on this call.</p>}
+        <Transcript turns={result.transcript} />
+      </details>
       <Link href="/">Make another call</Link>
     </div>
   );

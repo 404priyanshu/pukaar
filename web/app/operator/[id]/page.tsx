@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { getOperatorState, messageOf } from "@/lib/api";
 import { type VoiceCall, joinCall } from "@/lib/voice";
+import { Hero } from "../../sheet";
 
 type Step = "loading" | "ready" | "joining" | "talking" | "ended" | "closed";
 
@@ -55,19 +56,17 @@ export default function OperatorPage() {
   }
 
   return (
-    <div className="stack">
+    <>
       <audio ref={speaker} />
-      {step === "loading" && <h1>Loading…</h1>}
+      {step === "loading" && <Hero operator title="Loading…" />}
       {step === "closed" && (
-        <>
-          <h1>This link is not open</h1>
-          <p className="lead">{error || "It was already used or has expired. Ask for a new one."}</p>
-        </>
+        <Hero operator title="This link is not open">
+          <p>{error || "It was already used or has expired. Ask for a new one."}</p>
+        </Hero>
       )}
       {(step === "ready" || step === "joining") && (
-        <>
-          <h1>You are the helpline operator</h1>
-          <p className="lead">
+        <Hero operator title="You are the helpline operator">
+          <p>
             An AI assistant will call you in Hindi with an electricity complaint. This is a demo, and
             your words are written down for the caller.
           </p>
@@ -81,27 +80,30 @@ export default function OperatorPage() {
           <button disabled={step === "joining"} onClick={join}>
             {step === "joining" ? "Connecting…" : "Answer the call"}
           </button>
-        </>
+        </Hero>
       )}
       {step === "talking" && (
-        <>
-          <h1>You are on the call</h1>
-          <p className="lead">The call ends by itself after 3 minutes.</p>
+        <Hero operator title="You are on the call">
+          <ol>
+            <li>Ask for the name, address and consumer number.</li>
+            <li>Give a made-up complaint number, and check it when it is read back.</li>
+            <li>Say when the problem will be fixed.</li>
+          </ol>
+          <p>The call ends by itself after 3 minutes.</p>
           <button className="end" onClick={() => call.current?.hangUp()}>
             End the call
           </button>
-        </>
+        </Hero>
       )}
       {step === "ended" && (
-        <>
-          <h1>{cutShort ? "The call was cut short" : "The call has ended"}</h1>
-          <p className="lead">
+        <Hero operator title={cutShort ? "The call was cut short" : "The call has ended"}>
+          <p>
             {cutShort
               ? "There was a technical problem. To try again, ask for a new link."
               : "Thank you. You can close this page."}
           </p>
-        </>
+        </Hero>
       )}
-    </div>
+    </>
   );
 }
