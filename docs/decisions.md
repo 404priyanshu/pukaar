@@ -104,6 +104,16 @@ phone provider, no extra account and no extra cost.
 get through. So both sides connect out to Cloudflare's TURN relay. We chose this over sending
 audio through a WebSocket, because the tested voice code stays the same.
 
+## Calling real phones
+
+**Pukaar can only call phones on a fixed list** *(December 26, 2026)*. The list is in the
+server's settings, and the page sends a name, never a number. Without that, anyone who got the
+passcode could use Pukaar to call strangers. Public visitors can't ring a phone at all.
+
+**Vobiz carries the phone calls** *(December 26, 2026)*. It gives Indian numbers to individuals
+and sends the call's audio over a WebSocket. So the same voice code works on the phone and in the
+browser. Twilio's free trial blocks that kind of audio.
+
 ## Design and code
 
 **The design is two voices.** Pukaar is pink and speaks from the left. The operator is teal and

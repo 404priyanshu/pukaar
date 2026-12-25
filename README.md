@@ -147,6 +147,28 @@ one visitor's limit. Run only one copy, because calls are kept in memory.
 </details>
 
 <details>
+<summary><b>Call a real phone</b></summary>
+
+Pukaar can also ring a phone through [Vobiz](https://vobiz.ai), an Indian phone service.
+It needs a public address, so it doesn't work on your own computer alone.
+
+| Variable | Value |
+| --- | --- |
+| `VOBIZ_AUTH_ID` and `VOBIZ_AUTH_TOKEN` | From the Vobiz console |
+| `VOBIZ_PHONE_NUMBER` | The number that Pukaar calls from, such as `+918000000000` |
+| `PUBLIC_URL` | The address of your live link, with `https://` |
+| `PHONE_CONTACTS` | The only phones it may call: `My phone:+919800000000,Riya:+919811111111` |
+
+Set all five, or none. **Only calls set up with the passcode can ring a phone,** and only the
+contacts in that list. The page shows their names, never their numbers. There's one phone
+call at a time, and at most 25 a day.
+
+Only add people who agreed to a test call. India has strict rules for automated calls, so
+check them before you call a business.
+
+</details>
+
+<details>
 <summary><b>Run the checks</b></summary>
 
 ```bash

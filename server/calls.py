@@ -11,7 +11,14 @@ from zoneinfo import ZoneInfo
 from loguru import logger
 
 from brief import CallBrief
-from config import CALL_KEPT_HOURS, DEFAULT_VOICE, OPERATOR_LINK_MINUTES, Voice
+from config import (
+    CALL_KEPT_HOURS,
+    DEFAULT_VOICE,
+    GOODBYE_SECONDS,
+    OPERATOR_LINK_MINUTES,
+    RING_SECONDS,
+    Voice,
+)
 from languages import (
     HINDI,
     Translate,
@@ -24,8 +31,9 @@ from relay import RelayServer
 from result import Draft, ResultCard, Turn, build_result
 
 INDIA = ZoneInfo("Asia/Kolkata")
+NOBODY_ANSWERED = "Nobody answered the phone. You can try again."
 
-Status = Literal["waiting", "in_call", "writing_result", "finished"]
+Status = Literal["waiting", "ringing", "in_call", "writing_result", "finished"]
 
 
 def now_in_india() -> datetime:
@@ -48,6 +56,12 @@ class Call:
     relay: list[RelayServer] | None = field(default=None, repr=False)
     created: datetime = field(default_factory=now_in_india)
     status: Status = "waiting"
+    # Set while a real phone is called. The name is from the list in the settings.
+    contact: str | None = None
+    dialed: datetime | None = None
+    phone_problem: str | None = None
+    # Part of the addresses that only the phone service knows.
+    phone_key: str = field(default_factory=lambda: secrets.token_urlsafe(16), repr=False)
     answered: datetime | None = None
     ended: datetime | None = None
     transcript: list[Turn] = field(default_factory=list)
@@ -56,6 +70,24 @@ class Call:
 
     def mark_cut_short(self) -> None:
         self.cut_short = True
+
+    def start_ringing(self, contact: str) -> None:
+        self.status = "ringing"
+        self.contact = contact
+        self.dialed = now_in_india()
+        self.phone_problem = None
+
+    def stop_ringing(self, problem: str) -> None:
+        """Nobody is on the line. The call can be tried again."""
+        if self.status == "ringing":
+            self.status = "waiting"
+            self.phone_problem = problem
+
+    def check_ringing(self) -> None:
+        """The phone service normally says when nobody answers. Do not wait for it for ever."""
+        limit = timedelta(seconds=RING_SECONDS + 2 * GOODBYE_SECONDS)
+        if self.dialed and now_in_india() - self.dialed > limit:
+            self.stop_ringing(NOBODY_ANSWERED)
 
     @property
     def seconds(self) -> int:

@@ -8,6 +8,7 @@ import {
   type CallState,
   type Result,
   type Turn,
+  callPhone,
   getCall,
   messageOf,
   savePasscode,
@@ -18,6 +19,7 @@ import { Field, FilledBrief, Hero, NumberRow, Sheet } from "../../sheet";
 
 const STATUS_TEXT = {
   waiting: "Waiting for the operator to join",
+  ringing: "Ringing",
   in_call: "On the call",
   writing_result: "Filling in the result",
   finished: "Finished",
@@ -111,20 +113,40 @@ export default function CallPage() {
   const { status, result } = call;
   const lang = call.language === HINDI ? undefined : webCode(call.language);
   const done = result?.status === "Done";
-  const title = result ? (done ? "Complaint registered" : "Needs you") : STATUS_TEXT[status];
+  const canPhone = call.contacts.length > 0;
+  const title = result
+    ? done
+      ? "Complaint registered"
+      : "Needs you"
+    : status === "ringing"
+      ? `Calling ${call.contact}`
+      : status === "waiting" && canPhone
+        ? "Ready to call"
+        : STATUS_TEXT[status];
+  const started = status !== "waiting" && status !== "ringing";
   return (
-    <div className={status === "waiting" ? undefined : "call-first"}>
+    <div className={started ? "call-first" : undefined}>
       <Sheet
         title={title}
         live={status === "in_call"}
-        seconds={status === "waiting" ? undefined : call.seconds}
+        seconds={started ? call.seconds : undefined}
       >
         <div className="body">
           <FilledBrief brief={call.brief} lang={lang} />
           {result ? (
             <ResultPart result={result} lang={lang} />
           ) : status === "waiting" ? (
-            <OperatorLink id={id} />
+            <div className="part intro">
+              {canPhone && (
+                <PhoneCall id={id} contacts={call.contacts} problem={call.phone_problem} />
+              )}
+              <OperatorLink id={id} second={canPhone} />
+            </div>
+          ) : status === "ringing" ? (
+            <div className="part intro">
+              <h2>The phone is ringing</h2>
+              <p>The conversation appears here when {call.contact} answers.</p>
+            </div>
           ) : (
             <div className="part log" role="log" aria-label="Live transcript" tabIndex={0}>
               {call.transcript.length > 0 ? (
@@ -142,17 +164,61 @@ export default function CallPage() {
   );
 }
 
-function OperatorLink({ id }: { id: string }) {
+function PhoneCall({
+  id,
+  contacts,
+  problem,
+}: {
+  id: string;
+  contacts: string[];
+  problem: string | null;
+}) {
+  const [calling, setCalling] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  async function call(contact: string) {
+    setCalling(contact);
+    setError("");
+    try {
+      // The page shows the ringing as soon as it asks the server again.
+      await callPhone(id, contact);
+    } catch (failure) {
+      setError(messageOf(failure));
+      setCalling(null);
+    }
+  }
+
+  const alert = error || (calling ? "" : problem);
+  return (
+    <>
+      <h2>Who should Pukaar call?</h2>
+      <div className="contacts">
+        {contacts.map((contact) => (
+          <button key={contact} disabled={calling !== null} onClick={() => call(contact)}>
+            {calling === contact ? "Calling…" : `Call ${contact}`}
+          </button>
+        ))}
+      </div>
+      <p>This rings a real phone. Only call people who said yes to a test call.</p>
+      {alert && <p role="alert">{alert}</p>}
+    </>
+  );
+}
+
+function OperatorLink({ id, second }: { id: string; second: boolean }) {
   const [copied, setCopied] = useState(false);
   const link = `${window.location.origin}/operator/${id}`;
   return (
-    <div className="part intro">
-      <h2>Send this link to the friend who plays the operator</h2>
+    <>
+      <h2>
+        {second ? "Or send a link" : "Send this link to the friend who plays the operator"}
+      </h2>
       <label className="copy">
         <span className="sr-only">Operator link</span>
         <input readOnly value={link} onFocus={(event) => event.target.select()} />
       </label>
       <button
+        className={second ? "quiet" : undefined}
         onClick={() =>
           navigator.clipboard.writeText(link).then(
             () => setCopied(true),
@@ -163,7 +229,7 @@ function OperatorLink({ id }: { id: string }) {
         {copied ? "Copied" : "Copy the link"}
       </button>
       <p>It works for one call, and expires after 30 minutes.</p>
-    </div>
+    </>
   );
 }
 
