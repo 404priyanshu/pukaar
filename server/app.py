@@ -7,11 +7,13 @@ from pathlib import Path
 from typing import Annotated, Literal, Self
 from urllib.parse import unquote
 
+import httpx
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
 from loguru import logger
 from pipecat.transports.base_transport import TransportParams
-from pipecat.transports.smallwebrtc.connection import SmallWebRTCConnection
+from pipecat.transports.smallwebrtc.connection import IceServer, SmallWebRTCConnection
 from pipecat.transports.smallwebrtc.request_handler import (
     SmallWebRTCRequest,
     SmallWebRTCRequestHandler,
@@ -21,12 +23,14 @@ from pydantic import BaseModel, Field, model_validator
 
 from bot import run_call
 from brief import CallBrief
-from calls import Call, finish_call, now_in_india
+from calls import Call, drop_old_calls, finish_call, now_in_india
 from config import load_settings
 from language_model import BriefDraft, LanguageModel
 from languages import HINDI, LANGUAGES, Mayura
+from limits import LimitReached, PublicLimits
 from live_number import NumberCheck
 from logs import set_up_logs
+from relay import RelayServer, for_server, get_relay
 from result import ResultCard, Turn
 from voice import pick_voice
 
@@ -40,6 +44,10 @@ async def lifespan(app: FastAPI):
     app.state.model = LanguageModel(app.state.settings)
     app.state.mayura = Mayura(app.state.settings)
     app.state.webrtc = SmallWebRTCRequestHandler()
+    app.state.web = httpx.AsyncClient(timeout=10)
+    app.state.limits = PublicLimits(
+        app.state.settings.public_calls_per_day, app.state.settings.usage_file
+    )
     app.state.calls = {}
     app.state.running = set()
     yield
@@ -47,21 +55,41 @@ async def lifespan(app: FastAPI):
     for task in app.state.running:
         task.cancel()
     await app.state.mayura.close()
+    await app.state.web.aclose()
 
 
 app = FastAPI(title="Pukaar", lifespan=lifespan)
 
 
-async def check_passcode(request: Request, x_passcode: Annotated[str, Header()] = "") -> None:
+@app.exception_handler(LimitReached)
+async def limit_reached(request: Request, error: LimitReached) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, status_code=429)
+
+
+PasscodeHeader = Annotated[str, Header(alias="X-Passcode")]
+
+
+async def check_passcode(request: Request, passcode: PasscodeHeader = "") -> None:
     # The page encodes the passcode, because headers cannot carry every character.
     expected = request.app.state.settings.passcode
-    if not secrets.compare_digest(unquote(x_passcode).encode(), expected.encode()):
+    if not secrets.compare_digest(unquote(passcode).encode(), expected.encode()):
         # Slows down guessing without locking the user out.
         await asyncio.sleep(1)
         raise HTTPException(401, "Wrong passcode")
 
 
+async def find_visitor(request: Request, passcode: PasscodeHeader = "") -> str | None:
+    """Who is asking. None means the right passcode, which has no daily limits."""
+    if not passcode and request.app.state.limits.is_open:
+        # The host sets this header. A faked one gets past the limit for one visitor, but not
+        # past the limit for everyone.
+        return request.headers.get("x-real-ip") or "unknown"
+    await check_passcode(request, passcode)
+    return None
+
+
 def find_call(call_id: str, request: Request) -> Call:
+    drop_old_calls(request.app.state.calls)
     call = request.app.state.calls.get(call_id)
     if call is None:
         raise HTTPException(404, "Call not found")
@@ -69,7 +97,26 @@ def find_call(call_id: str, request: Request) -> Call:
 
 
 FoundCall = Annotated[Call, Depends(find_call)]
-Passcode = Depends(check_passcode)
+Visitor = Annotated[str | None, Depends(find_visitor)]
+
+
+async def find_own_call(
+    call: FoundCall,
+    request: Request,
+    passcode: PasscodeHeader = "",
+    key: Annotated[str, Header(alias="X-Call-Key")] = "",
+) -> Call:
+    if not secrets.compare_digest(key.encode(), call.key.encode()):
+        await check_passcode(request, passcode)
+    return call
+
+
+OwnCall = Annotated[Call, Depends(find_own_call)]
+
+
+class Access(BaseModel):
+    is_public: bool
+    calls_left: int
 
 
 class Complaint(BaseModel):
@@ -107,6 +154,7 @@ class CallRequest(BaseModel):
 
 class NewCall(BaseModel):
     id: str
+    key: str
 
 
 class CallState(BaseModel):
@@ -139,8 +187,18 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/api/briefs", dependencies=[Passcode])
-async def create_brief(complaint: Complaint, request: Request) -> BriefDraft:
+@app.get("/api/access")
+async def get_access(request: Request) -> Access:
+    limits = request.app.state.limits
+    return Access(
+        is_public=limits.is_open, calls_left=limits.calls_left(request.app.state.calls.values())
+    )
+
+
+@app.post("/api/briefs")
+async def create_brief(complaint: Complaint, visitor: Visitor, request: Request) -> BriefDraft:
+    if visitor is not None:
+        request.app.state.limits.count_brief(visitor)
     try:
         return await request.app.state.model.read_complaint(complaint.text)
     except Exception as error:
@@ -148,9 +206,13 @@ async def create_brief(complaint: Complaint, request: Request) -> BriefDraft:
         raise HTTPException(502, "Could not read the complaint. Please try again.") from error
 
 
-@app.post("/api/briefs/hindi", dependencies=[Passcode])
-async def write_hindi_brief(other: OtherLanguageBrief, request: Request) -> HindiBrief:
+@app.post("/api/briefs/hindi")
+async def write_hindi_brief(
+    other: OtherLanguageBrief, visitor: Visitor, request: Request
+) -> HindiBrief:
     state = request.app.state
+    if visitor is not None:
+        state.limits.count_brief(visitor)
     try:
         spoken = await state.model.write_in_hindi(other.brief, other.language)
         # Translated back from the Hindi alone, so the user can see a mistake in it.
@@ -174,20 +236,21 @@ async def write_hindi_brief(other: OtherLanguageBrief, request: Request) -> Hind
     return HindiBrief(spoken=spoken, check=check)
 
 
-@app.post("/api/calls", dependencies=[Passcode])
-async def create_call(new: CallRequest, request: Request) -> NewCall:
-    call = Call(
-        new.brief,
-        voice=await pick_voice(request.app.state.settings),
-        spoken=new.spoken,
-        language=new.language,
-    )
-    request.app.state.calls[call.id] = call
-    return NewCall(id=call.id)
+@app.post("/api/calls")
+async def create_call(new: CallRequest, visitor: Visitor, request: Request) -> NewCall:
+    state = request.app.state
+    drop_old_calls(state.calls)
+    call = Call(new.brief, spoken=new.spoken, language=new.language, visitor=visitor)
+    if visitor is not None:
+        state.limits.check_new_call(visitor, state.calls.values())
+    # Holds the place in the limit while the voice is tested.
+    state.calls[call.id] = call
+    call.voice = await pick_voice(state.settings)
+    return NewCall(id=call.id, key=call.key)
 
 
-@app.get("/api/calls/{call_id}", dependencies=[Passcode])
-async def get_call(call: FoundCall) -> CallState:
+@app.get("/api/calls/{call_id}")
+async def get_call(call: OwnCall) -> CallState:
     return CallState(
         status=call.status,
         link_expired=call.link_expired,
@@ -210,15 +273,38 @@ async def get_operator_state(call: FoundCall) -> OperatorState:
     )
 
 
-@app.post("/api/calls/{call_id}/offer")
-async def join_call(call: FoundCall, offer: Offer, request: Request) -> Answer:
-    state = request.app.state
+def check_can_join(call: Call, request: Request) -> None:
     if call.link_expired:
         raise HTTPException(410, "This link has expired")
     if call.status != "waiting":
         raise HTTPException(409, "This call has already been answered")
+    if call.visitor is not None:
+        request.app.state.limits.check_line_is_free(request.app.state.calls.values())
+
+
+@app.get("/api/calls/{call_id}/relay", response_model_exclude_none=True)
+async def get_call_relay(call: FoundCall, request: Request) -> list[RelayServer]:
+    state = request.app.state
+    check_can_join(call, request)
+    if call.relay is None:
+        try:
+            call.relay = await get_relay(state.settings, state.web)
+        except Exception as error:
+            # The error text could hold the key's address, so only its type is logged.
+            logger.error(f"Could not get the audio relay: {type(error).__name__}")
+            raise HTTPException(502, "Could not connect the call. Please try again.") from error
+    return call.relay
+
+
+@app.post("/api/calls/{call_id}/offer")
+async def join_call(call: FoundCall, offer: Offer, request: Request) -> Answer:
+    state = request.app.state
+    check_can_join(call, request)
     call.status = "in_call"
     call.answered = now_in_india()
+    state.webrtc.update_ice_servers(
+        [IceServer(**server.model_dump()) for server in for_server(call.relay or [])]
+    )
 
     async def start(connection: SmallWebRTCConnection) -> None:
         transport = SmallWebRTCTransport(
@@ -251,4 +337,5 @@ async def join_call(call: FoundCall, offer: Offer, request: Request) -> Answer:
         call.status = "waiting"
         call.answered = None
         raise HTTPException(400, "Could not connect the call") from error
+    state.limits.count_call(call)
     return Answer(sdp=answer["sdp"])

@@ -43,6 +43,9 @@ export type CallState = {
   result: Result | null;
 };
 
+/** Whether people without the passcode can set up calls, and how many are left today. */
+export type Access = { is_public: boolean; calls_left: number };
+
 export type OperatorState = {
   status: CallStatus;
   link_expired: boolean;
@@ -58,7 +61,12 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, passcode?: string, body?: unknown): Promise<T> {
+async function request<T>(
+  path: string,
+  passcode?: string,
+  body?: unknown,
+  callKey?: string,
+): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
@@ -66,7 +74,8 @@ async function request<T>(path: string, passcode?: string, body?: unknown): Prom
       cache: "no-store",
       headers: {
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-        ...(passcode === undefined ? {} : { "X-Passcode": encodeURIComponent(passcode) }),
+        ...(passcode ? { "X-Passcode": encodeURIComponent(passcode) } : {}),
+        ...(callKey ? { "X-Call-Key": callKey } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -87,6 +96,8 @@ async function request<T>(path: string, passcode?: string, body?: unknown): Prom
   return data as T;
 }
 
+export const getAccess = () => request<Access>("/access");
+
 export const readComplaint = (text: string, passcode: string) =>
   request<Brief>("/briefs", passcode, { text });
 
@@ -98,13 +109,16 @@ export const createCall = (
   language: string,
   spoken: Brief | null,
   passcode: string,
-) => request<{ id: string }>("/calls", passcode, { brief, language, spoken });
+) => request<{ id: string; key: string }>("/calls", passcode, { brief, language, spoken });
 
 export const getCall = (id: string, passcode: string) =>
-  request<CallState>(`/calls/${encodeURIComponent(id)}`, passcode);
+  request<CallState>(`/calls/${encodeURIComponent(id)}`, passcode, undefined, savedCallKey(id));
 
 export const getOperatorState = (id: string) =>
   request<OperatorState>(`/calls/${encodeURIComponent(id)}/operator`);
+
+export const getRelay = (id: string) =>
+  request<RTCIceServer[]>(`/calls/${encodeURIComponent(id)}/relay`);
 
 export const sendOffer = (id: string, sdp: string) =>
   request<{ sdp: string }>(`/calls/${encodeURIComponent(id)}/offer`, undefined, { sdp });
@@ -115,3 +129,9 @@ export const messageOf = (error: unknown) =>
 const PASSCODE_KEY = "pukaar-passcode";
 export const savePasscode = (passcode: string) => sessionStorage.setItem(PASSCODE_KEY, passcode);
 export const savedPasscode = () => sessionStorage.getItem(PASSCODE_KEY) ?? "";
+
+// The operator link has the call's id but not its key, so the operator cannot open the call page.
+const callKeyName = (id: string) => `pukaar-call-${id}`;
+export const saveCallKey = (id: string, key: string) =>
+  sessionStorage.setItem(callKeyName(id), key);
+const savedCallKey = (id: string) => sessionStorage.getItem(callKeyName(id)) ?? "";
