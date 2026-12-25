@@ -81,7 +81,7 @@ _LETTER_NAMES = {
 }
 
 # These letter names are also everyday words, such as "जी" for "yes" and "के" for "of".
-_EVERYDAY_LETTERS = {"G", "K", "A", "E"}
+EVERYDAY_LETTERS = {"G", "K", "A", "E"}
 
 _REPEATS = {"डबल": 2, "double": 2, "ट्रिपल": 3, "triple": 3}
 
@@ -180,4 +180,4 @@ def contains_number(text: str, number: str) -> bool:
 
 
 def _is_edge(character: str) -> bool:
-    return character == BREAK or character in _EVERYDAY_LETTERS
+    return character == BREAK or character in EVERYDAY_LETTERS

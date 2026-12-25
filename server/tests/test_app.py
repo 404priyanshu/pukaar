@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 import app as server
 from brief import SAMPLE_BRIEF
 from language_model import BriefDraft, keep_only_written_number
-from result import Draft, Turn
+from result import Draft, Turn, build_result
 
 PASSCODE = {"X-Passcode": "test-passcode"}
 
@@ -120,6 +120,36 @@ def test_lines_can_be_read_during_the_call(client):
     assert state["result"] is None
 
 
+def test_call_time_starts_when_answered_and_stops_at_the_end(client):
+    call_id = new_call(client)
+    call = server.app.state.calls[call_id]
+    assert call.seconds == 0
+    call.answered = call.created - timedelta(seconds=90)
+    assert client.get(f"/api/calls/{call_id}", headers=PASSCODE).json()["seconds"] >= 90
+    call.ended = call.answered + timedelta(seconds=84)
+    assert client.get(f"/api/calls/{call_id}", headers=PASSCODE).json()["seconds"] == 84
+
+
+def test_number_steps_follow_the_call_and_then_the_result(client):
+    call_id = new_call(client)
+    call = server.app.state.calls[call_id]
+
+    def steps():
+        check = client.get(f"/api/calls/{call_id}", headers=PASSCODE).json()["number_check"]
+        return check["number"], check["said"], check["read_back"], check["confirmed"]
+
+    assert steps() == (None, False, False, False)
+    call.transcript.append(Turn(speaker="operator", text="शिकायत नंबर 4572 है"))
+    assert steps() == ("4572", True, False, False)
+    call.transcript.append(Turn(speaker="agent", text="चार, पाँच, सात, दो। सही है?"))
+    assert steps() == ("4572", True, True, False)
+    call.transcript.append(Turn(speaker="operator", text="जी हाँ"))
+    assert steps() == ("4572", True, True, True)
+    # The final result wins, even over a number that looked confirmed.
+    call.result = build_result(call.transcript, None, call.created)
+    assert steps() == (None, True, True, False)
+
+
 def test_operator_link_works_once_and_shows_no_private_details(client):
     call_id = new_call(client)
     client.post(f"/api/calls/{call_id}/offer", json={"sdp": "offer"})
@@ -134,6 +164,7 @@ def test_operator_link_works_once_and_shows_no_private_details(client):
 def test_failed_connection_can_be_tried_again(client):
     call_id = new_call(client)
     assert client.post(f"/api/calls/{call_id}/offer", json={"sdp": "broken"}).status_code == 400
+    assert server.app.state.calls[call_id].seconds == 0
     assert client.post(f"/api/calls/{call_id}/offer", json={"sdp": "offer"}).status_code == 200
 
 

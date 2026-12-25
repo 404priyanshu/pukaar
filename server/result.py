@@ -43,12 +43,12 @@ class ResultCard(BaseModel):
     transcript: list[Turn]
 
 
-def _words(text: str) -> list[str]:
-    return re.findall(r"[a-z]+|[\u0900-\u0963]+", simplify(text))
+def words_in(text: str) -> set[str]:
+    return set(re.findall(r"[a-z]+|[\u0900-\u0963]+", simplify(text)))
 
 
 def _is_yes(text: str) -> bool:
-    words = set(_words(text))
+    words = words_in(text)
     if words & NO:
         return False
     if text.rstrip().endswith("?") and not words & {simplify("सही"), "sahi", "correct"}:
@@ -56,7 +56,7 @@ def _is_yes(text: str) -> bool:
     return bool(words & YES)
 
 
-def _operator_said(turns: list[Turn], number: str) -> bool:
+def operator_said(turns: list[Turn], number: str) -> bool:
     """The operator may give a long number in pieces, over a few turns."""
     texts = [turn.text for turn in turns if turn.speaker == "operator"]
     return any(
@@ -92,7 +92,7 @@ def check_complaint_number(turns: list[Turn], proposed: str) -> tuple[str | None
     if not read_back:
         return None, "The complaint number was not read back, so it is not confirmed."
     last = read_back[-1]
-    if not _operator_said(turns[:last], number):
+    if not operator_said(turns[:last], number):
         return None, "The number read back does not match what the operator said."
 
     answer = next((turn for turn in turns[last + 1 :] if turn.speaker == "operator"), None)

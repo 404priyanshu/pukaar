@@ -77,3 +77,17 @@ If the agent should speak but stays silent for 8 seconds, the call ends. It also
 ends when a Sarvam connection is lost and cannot be opened again. One rule covers
 a stuck model, a silent voice and a lost connection. A number that was confirmed
 before the problem still counts.
+
+## 2026-12-25: The design is two voices
+
+A call is two people talking, so the page has two colours. Pukaar is pink and speaks from
+the left. The operator is teal and speaks from the right. The page glows on the side of
+the person who spoke last, and on both sides when they agree on the number. There is one
+theme and no dark mode, so the product looks the same everywhere.
+
+## 2026-12-25: The number is an outline until the operator says yes
+
+The page shows the complaint number during the call, with one tick for each step: the
+operator said it, Pukaar read it back, the operator said yes. Code finds the number in the
+transcript, not the model. When it is not sure which number it heard, it shows nothing,
+because a wrong tick is worse than a late one. After the call, the result card decides.
