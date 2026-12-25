@@ -5,7 +5,8 @@
 Type what went wrong, the way you'd text a friend. Pukaar talks to the operator in
 Hindi, then gives you the complaint number and the date to follow up.
 
-**[Try it live](https://pukaar-production.up.railway.app)**
+**[Watch it make a call](https://pukaar-production.up.railway.app)**: press one button, and
+Pukaar calls an AI helpline while you listen. You need no phone and no sign-up.
 
 ![A Pukaar call. The Hindi conversation has English under each line, and complaint number 4572 has three ticks.](docs/call.jpg)
 
@@ -46,18 +47,18 @@ anything is missing or unclear, the result says **"Needs you"** and tells you wh
 
 ## Where it stands
 
-- ✅ [Live to try](https://pukaar-production.up.railway.app), with 15 public calls a day
-- ✅ Works from start to finish, with the operator on a phone
+- ✅ [Live to try](https://pukaar-production.up.railway.app), with 40 demo calls and 15 calls of your own a day
+- ✅ Rings a real phone and holds the whole conversation
 - ✅ Shows the call live, in your language
 
 ## What it's built with
 
 | Job | Tool |
 | --- | --- |
-| Understands the complaint, holds the conversation, translates the live lines | **Sarvam 105B** (`sarvam-105b`) |
+| Understands the complaint, holds the conversation, translates the call and its summary | **Sarvam 105B** (`sarvam-105b`) |
 | Hears the operator | **Saaras v4** (`saaras:v4`) |
-| Speaks | **Bulbul v4-flash** (`bulbul:v4-flash`) |
-| Translates the final result | **Mayura v1 / Sarvam Translate** (`mayura:v1`) |
+| Speaks, for Pukaar and for the AI helpline in the live demo | **Bulbul v4-flash** (`bulbul:v4-flash`) |
+| Translates the notes on the result | **Mayura v1 / Sarvam Translate** (`mayura:v1`) |
 | Runs the voice call | Pipecat, over WebRTC |
 | Server and web page | FastAPI and Next.js |
 

@@ -56,21 +56,30 @@ async def test_new_lines_are_translated_during_the_call():
 
 
 async def test_only_the_words_of_the_card_change():
-    translated = await translate_result(fake, card("Ho gaya.", ["Not clear."]), "ta-IN")
+    translated = await translate_result(fake, fake, card("Ho gaya.", ["Not clear."]), "ta-IN")
     assert translated.summary == "hi-IN>ta-IN Ho gaya."
     assert translated.reasons == ["en-IN>ta-IN Not clear."]
     assert (translated.complaint_number, translated.follow_up_date) == ("4572", "2026-12-26")
+
+
+async def test_the_two_translators_have_their_own_jobs():
+    async def other(text, source, target):
+        return f"other {text}"
+
+    translated = await translate_result(fake, other, card("Ho gaya.", ["Not clear."]), "ta-IN")
+    assert translated.summary.startswith("hi-IN>ta-IN")
+    assert translated.reasons == ["other Not clear."]
 
 
 async def test_a_number_that_a_translation_adds_never_reaches_the_card():
     async def wrong(text, source, target):
         return "Done, number 4752."
 
-    assert (await translate_result(wrong, card("Ho gaya."), "en-IN")).summary == "Ho gaya."
+    assert (await translate_result(wrong, wrong, card("Ho gaya."), "en-IN")).summary == "Ho gaya."
 
 
 async def test_our_own_words_are_translated_from_english():
-    translated = await translate_result(fake, card(NO_SUMMARY), "ta-IN")
+    translated = await translate_result(fake, fake, card(NO_SUMMARY), "ta-IN")
     assert translated.summary.startswith("en-IN>ta-IN")
 
 

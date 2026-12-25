@@ -106,12 +106,14 @@ async def translate_missing(translate: Translate, turns: list[Turn], language: s
     await asyncio.gather(*(_translate_turn(translate, turn, language) for turn in missing))
 
 
-async def translate_result(translate: Translate, result: ResultCard, language: str) -> ResultCard:
+async def translate_result(
+    translate_summary: Translate, translate_reason: Translate, result: ResultCard, language: str
+) -> ResultCard:
     """Put the words of the card in the user's language. The number and date do not change."""
     summary_language = ENGLISH if result.summary == NO_SUMMARY else HINDI
     summary, *reasons = await asyncio.gather(
-        try_translate(translate, result.summary, summary_language, language),
-        *(try_translate(translate, reason, ENGLISH, language) for reason in result.reasons),
+        try_translate(translate_summary, result.summary, summary_language, language),
+        *(try_translate(translate_reason, reason, ENGLISH, language) for reason in result.reasons),
     )
     return result.model_copy(
         update={

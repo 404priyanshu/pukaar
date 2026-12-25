@@ -2,6 +2,7 @@
 
 import asyncio
 import secrets
+from collections.abc import Callable
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Annotated, Literal, Self
@@ -9,7 +10,16 @@ from urllib.parse import unquote
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, WebSocket
+from fastapi import (
+    Depends,
+    FastAPI,
+    Header,
+    HTTPException,
+    Request,
+    Response,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from fastapi.responses import JSONResponse
 from loguru import logger
 from pipecat.transports.base_transport import BaseTransport, TransportParams
@@ -22,18 +32,21 @@ from pipecat.transports.smallwebrtc.transport import SmallWebRTCTransport
 from pydantic import BaseModel, Field, model_validator
 from starlette.datastructures import State
 
+from audience import Audience
 from bot import run_call
-from brief import CallBrief
+from brief import SAMPLE_BRIEF, CallBrief
 from calls import NOBODY_ANSWERED, Call, drop_old_calls, finish_call, now_in_india
 from config import PhoneLine, load_settings
+from helpline import DEMO_BRIEF, Operator, OperatorVoice, new_complaint_numbers
 from language_model import BriefDraft, LanguageModel
-from languages import HINDI, LANGUAGES, Mayura
+from languages import ENGLISH, HINDI, LANGUAGES, Mayura
 from limits import LimitReached, PublicLimits
 from live_number import NumberCheck
 from logs import set_up_logs
 from phone import PhoneError, answer_xml, dial, open_audio
 from relay import RelayServer, for_server, get_relay
 from result import ResultCard, Turn
+from stage import StageTransport, play_operator
 from voice import pick_voice
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
@@ -50,6 +63,7 @@ async def lifespan(app: FastAPI):
     app.state.limits = PublicLimits(
         app.state.settings.public_calls_per_day, app.state.settings.usage_file
     )
+    app.state.operator_voice = OperatorVoice(app.state.settings, app.state.web)
     app.state.calls = {}
     app.state.running = set()
     yield
@@ -172,6 +186,8 @@ class CallState(BaseModel):
     contacts: list[str]
     contact: str | None
     phone_problem: str | None
+    # An AI plays the operator, and the page can play the sound of the call.
+    is_demo: bool
 
 
 class OperatorState(BaseModel):
@@ -259,6 +275,80 @@ async def create_call(new: CallRequest, visitor: Visitor, request: Request) -> N
     return NewCall(id=call.id, key=call.key)
 
 
+@app.post("/api/demo")
+async def create_demo(visitor: Visitor, request: Request) -> NewCall:
+    """A call that an AI operator answers. It starts when someone listens."""
+    state = request.app.state
+    drop_old_calls(state.calls)
+    state.limits.count_demo(visitor, state.calls.values())
+    call = Call(DEMO_BRIEF, spoken=SAMPLE_BRIEF, language=ENGLISH, visitor=visitor)
+    call.audience = Audience()
+    state.calls[call.id] = call
+    return NewCall(id=call.id, key=call.key)
+
+
+async def run_demo(state: State, call: Call) -> None:
+    operator = Operator(call.brief.consumer_number, *new_complaint_numbers())
+    voice = state.operator_voice
+    stage = StageTransport(call.audience)
+    # Made early, so that the operator answers without a wait.
+    lines = {line: asyncio.create_task(voice.say(line)) for line in operator.lines}
+
+    async def say(line: str) -> bytes:
+        return await (lines.get(line) or voice.say(line))
+
+    async def answer() -> None:
+        try:
+            await say(operator.lines[0])
+            await stage.connect()
+            await play_operator(stage, call.audience, operator, say, call.transcript)
+        except Exception as error:
+            logger.error(f"The AI operator stopped: {type(error).__name__}")
+            call.mark_cut_short()
+            await stage.disconnect()
+
+    answering = asyncio.create_task(answer())
+
+    def end() -> None:
+        answering.cancel()
+        for line in lines.values():
+            line.cancel()
+        call.audience.close()
+
+    await talk(state, call, stage, end)
+
+
+@app.websocket("/api/calls/{call_id}/listen")
+async def listen(socket: WebSocket, call_id: str) -> None:
+    """Sends the sound of a demo call. The first message must be the key of the call."""
+    await socket.accept()
+    state = socket.app.state
+    call = state.calls.get(call_id)
+    try:
+        async with asyncio.timeout(10):
+            key = await socket.receive_text()
+    except Exception:
+        return
+    if not call or not call.audience or not secrets.compare_digest(key.encode(), call.key.encode()):
+        await socket.close()
+        return
+    sounds = call.audience.join()
+    if call.status == "waiting":
+        call.status = "in_call"
+        call.answered = now_in_india()
+        task = asyncio.create_task(run_demo(state, call))
+        state.running.add(task)
+        task.add_done_callback(state.running.discard)
+    try:
+        while (sound := await sounds.get()) is not None:
+            await socket.send_bytes(sound)
+        await socket.close()
+    except (RuntimeError, WebSocketDisconnect):
+        pass
+    finally:
+        call.audience.leave(sounds)
+
+
 @app.get("/api/calls/{call_id}")
 async def get_call(call: OwnCall, request: Request) -> CallState:
     call.check_ringing()
@@ -274,13 +364,14 @@ async def get_call(call: OwnCall, request: Request) -> CallState:
         contacts=list(phone_contacts(call, request)),
         contact=call.contact,
         phone_problem=call.phone_problem,
+        is_demo=call.audience is not None,
     )
 
 
 def phone_contacts(call: Call, request: Request) -> dict[str, str]:
     """Nobody without the passcode can make Pukaar call a real phone."""
     line = request.app.state.settings.phone
-    return line.contacts if line and call.visitor is None else {}
+    return line.contacts if line and call.visitor is None and call.audience is None else {}
 
 
 def phone_path(call: Call) -> str:
@@ -369,6 +460,8 @@ async def get_operator_state(call: FoundCall) -> OperatorState:
 
 
 def check_can_join(call: Call, request: Request) -> None:
+    if call.audience is not None:
+        raise HTTPException(409, "An AI answers this call")
     if call.link_expired:
         raise HTTPException(410, "This link has expired")
     if call.status != "waiting":
@@ -377,17 +470,26 @@ def check_can_join(call: Call, request: Request) -> None:
         request.app.state.limits.check_line_is_free(request.app.state.calls.values())
 
 
-async def talk(state: State, call: Call, transport: BaseTransport) -> None:
+async def talk(
+    state: State, call: Call, transport: BaseTransport, on_end: Callable[[], None] | None = None
+) -> None:
+    async def hold() -> None:
+        try:
+            await run_call(
+                transport,
+                state.settings,
+                call.voice,
+                call.spoken or call.brief,
+                call.transcript,
+                call.mark_cut_short,
+            )
+        finally:
+            if on_end:
+                on_end()
+
     await finish_call(
         call,
-        lambda: run_call(
-            transport,
-            state.settings,
-            call.voice,
-            call.spoken or call.brief,
-            call.transcript,
-            call.mark_cut_short,
-        ),
+        hold,
         state.model.read_call,
         state.model.translate,
         state.mayura.translate,

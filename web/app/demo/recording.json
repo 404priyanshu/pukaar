@@ -1,0 +1,266 @@
+{
+ "lines": [
+  {
+   "at": 7.1,
+   "translatedAt": 7.25,
+   "speaker": "agent",
+   "text": "नमस्ते, मैं अमित वर्मा जी की तरफ़ से बोल रही हूँ। मुझे बिजली की एक शिकायत दर्ज करानी है।",
+   "translation": "Hello, I'm speaking on behalf of Amit Verma ji. I need to file an electricity complaint."
+  },
+  {
+   "at": 12.02,
+   "translatedAt": 12.18,
+   "speaker": "operator",
+   "text": "जी, बिजली हेल्पलाइन। बताइए, क्या समस्या है?",
+   "translation": "Yes, electricity helpline. Tell me, what is the problem?"
+  },
+  {
+   "at": 18.34,
+   "translatedAt": 18.65,
+   "speaker": "agent",
+   "text": "कल रात आठ बजे से उनके घर में बिजली नहीं है, जबकि पड़ोस के घरों में बिजली आ रही है।",
+   "translation": "There has been no electricity in their house since 8 PM last night, while the neighboring houses have power."
+  },
+  {
+   "at": 22.18,
+   "translatedAt": 22.49,
+   "speaker": "operator",
+   "text": "ठीक है, अपना कंज्यूमर नंबर बताइए।",
+   "translation": "Okay, tell me your consumer number."
+  },
+  {
+   "at": 27.58,
+   "translatedAt": 27.89,
+   "speaker": "agent",
+   "text": "कंज्यूमर नंबर चार शून्य दो एक सात सात आठ पाँच तीन छह है।",
+   "translation": "The consumer number is 4021778536."
+  },
+  {
+   "at": 31.43,
+   "translatedAt": 31.74,
+   "speaker": "operator",
+   "text": "जी मिल गया। अब पता बता दीजिए।",
+   "translation": "Yes, I found it. Now please give the address."
+  },
+  {
+   "at": 36.06,
+   "translatedAt": 36.21,
+   "speaker": "agent",
+   "text": "पता फ्लैट बारह, सूर्य अपार्टमेंट, नेहरू नगर है।",
+   "translation": "The address is Flat 12, Surya Apartment, Nehru Nagar."
+  },
+  {
+   "at": 41.78,
+   "translatedAt": 42.24,
+   "speaker": "operator",
+   "text": "आपकी शिकायत दर्ज हो गई है। शिकायत नंबर है 3817।",
+   "translation": "Your complaint has been registered. The complaint number is 3817."
+  },
+  {
+   "at": 46.6,
+   "translatedAt": 46.91,
+   "speaker": "agent",
+   "text": "शिकायत नंबर है तीन, आठ, एक, सात। सही है?",
+   "translation": "The complaint number is 3817. Is that right?"
+  },
+  {
+   "at": 53.91,
+   "translatedAt": 54.06,
+   "speaker": "operator",
+   "text": "माफ़ कीजिए, मैंने गलत पढ़ दिया। सही नंबर है 3871।",
+   "translation": "Excuse me, I read it wrong. The correct number is 3871."
+  },
+  {
+   "at": 58.89,
+   "translatedAt": 59.2,
+   "speaker": "agent",
+   "text": "शिकायत नंबर है तीन, आठ, सात, एक। सही है?",
+   "translation": "The complaint number is 3871. Right?"
+  },
+  {
+   "at": 61.7,
+   "translatedAt": 61.86,
+   "speaker": "operator",
+   "text": "जी, सही है।",
+   "translation": "Yes, that's right."
+  },
+  {
+   "at": 63.58,
+   "translatedAt": 63.89,
+   "speaker": "agent",
+   "text": "यह कब तक ठीक हो जाएगा?",
+   "translation": "By when will this be fixed?"
+  },
+  {
+   "at": 66.7,
+   "translatedAt": 67.02,
+   "speaker": "operator",
+   "text": "24 घंटे में ठीक हो जाएगा।",
+   "translation": "It will be fixed in 24 hours."
+  },
+  {
+   "at": 69.67,
+   "translatedAt": 69.98,
+   "speaker": "agent",
+   "text": "ठीक है, बहुत धन्यवाद। नमस्ते।",
+   "translation": "Okay, thank you very much. Hello."
+  },
+  {
+   "at": 72.64,
+   "translatedAt": 72.8,
+   "speaker": "operator",
+   "text": "जी, नमस्ते।",
+   "translation": "Hello, namaste."
+  }
+ ],
+ "checks": [
+  {
+   "at": 41.78,
+   "check": {
+    "number": "3817",
+    "said": true,
+    "read_back": false,
+    "confirmed": false
+   }
+  },
+  {
+   "at": 46.6,
+   "check": {
+    "number": "3817",
+    "said": true,
+    "read_back": true,
+    "confirmed": false
+   }
+  },
+  {
+   "at": 53.91,
+   "check": {
+    "number": "3871",
+    "said": true,
+    "read_back": false,
+    "confirmed": false
+   }
+  },
+  {
+   "at": 58.89,
+   "check": {
+    "number": "3871",
+    "said": true,
+    "read_back": true,
+    "confirmed": false
+   }
+  },
+  {
+   "at": 61.7,
+   "check": {
+    "number": "3871",
+    "said": true,
+    "read_back": true,
+    "confirmed": true
+   }
+  }
+ ],
+ "brief": {
+  "caller_name": "Amit Verma",
+  "address": "Flat 12, Surya Apartment, Nehru Nagar",
+  "consumer_number": "4021778536",
+  "problem": "No power at home since 8 last night. The neighbours have power."
+ },
+ "language": "en-IN",
+ "seconds": 75,
+ "result": {
+  "status": "Done",
+  "reasons": [],
+  "complaint_number": "3871",
+  "follow_up_date": "2026-12-27",
+  "summary": "The customer's electricity issue has been recorded. The operator said that this problem will be fixed within 24 hours.",
+  "transcript": [
+   {
+    "speaker": "agent",
+    "text": "नमस्ते, मैं अमित वर्मा जी की तरफ़ से बोल रही हूँ। मुझे बिजली की एक शिकायत दर्ज करानी है।",
+    "translation": "Hello, I'm speaking on behalf of Amit Verma ji. I need to file an electricity complaint."
+   },
+   {
+    "speaker": "operator",
+    "text": "जी, बिजली हेल्पलाइन। बताइए, क्या समस्या है?",
+    "translation": "Yes, electricity helpline. Tell me, what is the problem?"
+   },
+   {
+    "speaker": "agent",
+    "text": "कल रात आठ बजे से उनके घर में बिजली नहीं है, जबकि पड़ोस के घरों में बिजली आ रही है।",
+    "translation": "There has been no electricity in their house since 8 PM last night, while the neighboring houses have power."
+   },
+   {
+    "speaker": "operator",
+    "text": "ठीक है, अपना कंज्यूमर नंबर बताइए।",
+    "translation": "Okay, tell me your consumer number."
+   },
+   {
+    "speaker": "agent",
+    "text": "कंज्यूमर नंबर चार शून्य दो एक सात सात आठ पाँच तीन छह है।",
+    "translation": "The consumer number is 4021778536."
+   },
+   {
+    "speaker": "operator",
+    "text": "जी मिल गया। अब पता बता दीजिए।",
+    "translation": "Yes, I found it. Now please give the address."
+   },
+   {
+    "speaker": "agent",
+    "text": "पता फ्लैट बारह, सूर्य अपार्टमेंट, नेहरू नगर है।",
+    "translation": "The address is Flat 12, Surya Apartment, Nehru Nagar."
+   },
+   {
+    "speaker": "operator",
+    "text": "आपकी शिकायत दर्ज हो गई है। शिकायत नंबर है 3817।",
+    "translation": "Your complaint has been registered. The complaint number is 3817."
+   },
+   {
+    "speaker": "agent",
+    "text": "शिकायत नंबर है तीन, आठ, एक, सात। सही है?",
+    "translation": "The complaint number is 3817. Is that right?"
+   },
+   {
+    "speaker": "operator",
+    "text": "माफ़ कीजिए, मैंने गलत पढ़ दिया। सही नंबर है 3871।",
+    "translation": "Excuse me, I read it wrong. The correct number is 3871."
+   },
+   {
+    "speaker": "agent",
+    "text": "शिकायत नंबर है तीन, आठ, सात, एक। सही है?",
+    "translation": "The complaint number is 3871. Right?"
+   },
+   {
+    "speaker": "operator",
+    "text": "जी, सही है।",
+    "translation": "Yes, that's right."
+   },
+   {
+    "speaker": "agent",
+    "text": "यह कब तक ठीक हो जाएगा?",
+    "translation": "By when will this be fixed?"
+   },
+   {
+    "speaker": "operator",
+    "text": "24 घंटे में ठीक हो जाएगा।",
+    "translation": "It will be fixed in 24 hours."
+   },
+   {
+    "speaker": "agent",
+    "text": "ठीक है, बहुत धन्यवाद। नमस्ते।",
+    "translation": "Okay, thank you very much. Hello."
+   },
+   {
+    "speaker": "operator",
+    "text": "जी, नमस्ते।",
+    "translation": "Hello, namaste."
+   }
+  ]
+ },
+ "finalCheck": {
+  "number": "3871",
+  "said": true,
+  "read_back": true,
+  "confirmed": true
+ }
+}

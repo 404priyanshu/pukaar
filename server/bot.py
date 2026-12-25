@@ -25,7 +25,7 @@ from pipecat.turns.user_stop import ExternalUserTurnStopStrategy
 from pipecat.turns.user_turn_strategies import UserTurnStrategies
 from pipecat.workers.runner import WorkerRunner
 
-from brief import CallBrief, opening_line, system_prompt
+from brief import STILL_THERE_LINE, CallBrief, opening_line, system_prompt
 from config import (
     CALL_LIMIT_SECONDS,
     GOODBYE_SECONDS,
@@ -44,7 +44,6 @@ from result import Turn
 from time_limit import run_with_limit
 from voice import build_tts
 
-STILL_THERE_LINE = "हैलो, क्या आपको मेरी आवाज़ आ रही है?"
 PROBLEM_LINE = "माफ़ कीजिए, तकनीकी समस्या की वजह से मुझे कॉल ख़त्म करनी होगी। नमस्ते।"
 
 

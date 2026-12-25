@@ -1,29 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
   type CallState,
-  type Result,
-  type Turn,
   callPhone,
   getCall,
   messageOf,
   savePasscode,
+  savedCallKey,
   savedPasscode,
 } from "@/lib/api";
-import { HINDI, webCode } from "@/lib/languages";
-import { Field, FilledBrief, Hero, NumberRow, Sheet } from "../../sheet";
+import { type Listening, allowSound, listenToCall, soundIsOn } from "@/lib/listen";
+import { Hero } from "../../sheet";
+import { CallView } from "../view";
 
-const STATUS_TEXT = {
-  waiting: "Waiting for the operator to join",
-  ringing: "Ringing",
-  in_call: "On the call",
-  writing_result: "Filling in the result",
-  finished: "Finished",
-};
+const SILENCE = { agent: 0, operator: 0 };
 
 export default function CallPage() {
   const { id } = useParams<{ id: string }>();
@@ -31,6 +25,32 @@ export default function CallPage() {
   const [typed, setTyped] = useState("");
   const [call, setCall] = useState<CallState | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
+  const sound = useRef<Listening | null>(null);
+  const [soundOff, setSoundOff] = useState(false);
+  const router = useRouter();
+  const isDemo = !!call?.is_demo && !call.result;
+
+  useEffect(() => {
+    if (!isDemo) return;
+    const listening = listenToCall(id, savedCallKey(id), (heard) => {
+      // The live call did not start. The recorded one always does.
+      if (!heard) router.replace("/demo");
+    });
+    sound.current = listening;
+    // The browser needs a moment to say whether it plays sound without a click.
+    const timer = setTimeout(() => setSoundOff(!soundIsOn()), 600);
+    return () => {
+      clearTimeout(timer);
+      listening.stop();
+    };
+  }, [id, isDemo, router]);
+
+  const levels = useCallback(() => sound.current?.levels() ?? SILENCE, []);
+
+  function turnSoundOn() {
+    allowSound();
+    setSoundOff(false);
+  }
 
   useEffect(() => {
     let stopped = false;
@@ -110,57 +130,35 @@ export default function CallPage() {
     );
   }
 
-  const { status, result } = call;
-  const lang = call.language === HINDI ? undefined : webCode(call.language);
-  const done = result?.status === "Done";
-  const canPhone = call.contacts.length > 0;
-  const title = result
-    ? done
-      ? "Complaint registered"
-      : "Needs you"
-    : status === "ringing"
-      ? `Calling ${call.contact}`
-      : status === "waiting" && canPhone
-        ? "Ready to call"
-        : STATUS_TEXT[status];
-  const started = status !== "waiting" && status !== "ringing";
+  const started = call.status !== "waiting" && call.status !== "ringing";
   return (
-    <div className={started ? "call-first" : undefined}>
-      <Sheet
-        title={title}
-        live={status === "in_call"}
-        seconds={started ? call.seconds : undefined}
-      >
-        <div className="body">
-          <FilledBrief brief={call.brief} lang={lang} />
-          {result ? (
-            <ResultPart result={result} lang={lang} />
-          ) : status === "waiting" ? (
-            <div className="part intro">
-              {canPhone && (
-                <PhoneCall id={id} contacts={call.contacts} problem={call.phone_problem} />
-              )}
-              <OperatorLink id={id} second={canPhone} />
-            </div>
-          ) : status === "ringing" ? (
-            <div className="part intro">
-              <h2>The phone is ringing</h2>
-              <p>The conversation appears here when {call.contact} answers.</p>
-            </div>
-          ) : (
-            <div className="part log" role="log" aria-label="Live transcript" tabIndex={0}>
-              {call.transcript.length > 0 ? (
-                <Transcript turns={call.transcript} lang={lang} />
-              ) : (
-                <p className="quiet-text">Waiting for the first words…</p>
-              )}
-            </div>
-          )}
-        </div>
-        <NumberRow check={call.number_check} missing={!!result} />
-      </Sheet>
-      {error && <p role="alert">{error.message} Trying again…</p>}
-    </div>
+    <>
+      <CallView call={call} levels={call.is_demo ? levels : undefined}>
+        {call.status === "ringing" ? (
+          <div className="part intro">
+            <h2>The phone is ringing</h2>
+            <p>The conversation appears here when {call.contact} answers.</p>
+          </div>
+        ) : call.is_demo ? (
+          <div className="part intro">
+            <h2>Connecting the two voices…</h2>
+          </div>
+        ) : (
+          <div className="part intro">
+            {call.contacts.length > 0 && (
+              <PhoneCall id={id} contacts={call.contacts} problem={call.phone_problem} />
+            )}
+            <OperatorLink id={id} second={call.contacts.length > 0} />
+          </div>
+        )}
+      </CallView>
+      {call.is_demo && call.status !== "finished" && soundOff && (
+        <button className="sound" onClick={turnSoundOn}>
+          Turn on the sound
+        </button>
+      )}
+      {error && started && <p role="alert">{error.message} Trying again…</p>}
+    </>
   );
 }
 
@@ -230,64 +228,5 @@ function OperatorLink({ id, second }: { id: string; second: boolean }) {
       </button>
       <p>It works for one call, and expires after 30 minutes.</p>
     </>
-  );
-}
-
-function Transcript({ turns, lang }: { turns: Turn[]; lang?: string }) {
-  return (
-    <ol className="transcript">
-      {turns.map((turn, index) => (
-        <li key={index} className={turn.speaker}>
-          <strong>{turn.speaker === "agent" ? "Pukaar" : "Operator"}</strong>
-          <span>
-            <span lang="hi">{turn.text}</span>
-            {turn.translation && (
-              <span className="translation" lang={lang}>
-                {turn.translation}
-              </span>
-            )}
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function ResultPart({ result, lang }: { result: Result; lang?: string }) {
-  const date =
-    result.follow_up_date &&
-    new Date(`${result.follow_up_date}T00:00:00`).toLocaleDateString(lang ?? "en-IN", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-  return (
-    <div className="part result">
-      {result.reasons.length > 0 && (
-        <div className="field">
-          <span className="label">Please check</span>
-          <ul className="red">
-            {result.reasons.map((reason) => (
-              <li key={reason} lang={lang}>
-                {reason}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <Field label="Follow up on">
-        {date ? <p className="date" lang={lang}>{date}</p> : <p className="red">Not clear</p>}
-      </Field>
-      <Field label="Summary">
-        <p lang={lang}>{result.summary}</p>
-      </Field>
-      <details>
-        <summary>Read the full call</summary>
-        {result.transcript.length === 0 && <p>Nobody spoke on this call.</p>}
-        <Transcript turns={result.transcript} lang={lang} />
-      </details>
-      <Link href="/">Make another call</Link>
-    </div>
   );
 }

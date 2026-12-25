@@ -15,6 +15,8 @@ HINDI_DIGITS = {
     "9": "नौ",
 }
 
+STILL_THERE_LINE = "हैलो, क्या आपको मेरी आवाज़ आ रही है?"
+
 
 def spoken_digits(number: str) -> str:
     """Turn "402" into "चार, शून्य, दो" so the voice reads one digit at a time."""
