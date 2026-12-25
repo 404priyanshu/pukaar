@@ -7,6 +7,10 @@ import json
 import pytest
 from pipecat.frames.frames import (
     Frame,
+    LLMContextFrame,
+    LLMFullResponseEndFrame,
+    LLMFullResponseStartFrame,
+    LLMTextFrame,
     ProposedUserStartedSpeakingFrame,
     ProposedUserStoppedSpeakingFrame,
     StartFrame,
@@ -137,6 +141,29 @@ def use_language_model(monkeypatch, address: str):
     monkeypatch.setattr(bot, "SarvamLLMService", LocalModel)
 
 
+def use_replies(monkeypatch, *replies: str):
+    """A language model that says these lines, one after the other."""
+    left = list(replies)
+
+    class Brain(FrameProcessor):
+        Settings = SarvamLLMService.Settings
+
+        def __init__(self, **options):
+            super().__init__()
+
+        async def process_frame(self, frame: Frame, direction: FrameDirection):
+            await super().process_frame(frame, direction)
+            if isinstance(frame, LLMContextFrame):
+                await self.push_frame(LLMFullResponseStartFrame())
+                await self.push_frame(LLMTextFrame(left.pop(0)))
+                await self.push_frame(LLMFullResponseEndFrame())
+            else:
+                await self.push_frame(frame, direction)
+
+    monkeypatch.setattr(bot, "SarvamLLMService", Brain)
+    return left
+
+
 def ears(call) -> FakeEars:
     def find(processor):
         if isinstance(processor, FakeEars):
@@ -185,6 +212,49 @@ async def test_code_reads_the_complaint_number_back(call, monkeypatch):
     await ears(call).hear("आपका शिकायत नंबर है 4572, 24 घंटे में ठीक हो जाएगा।")
     await asyncio.sleep(0.9)
     assert "चार, पाँच, सात, दो" in " ".join(call.lines)
+    assert call.problems == 0
+
+
+GOODBYE = "ठीक है, बहुत धन्यवाद। नमस्ते।"
+
+
+async def test_the_call_ends_after_the_goodbye(call, monkeypatch):
+    use_replies(monkeypatch, GOODBYE)
+    monkeypatch.setattr(bot, "HANG_UP_SECONDS", 0.3)
+    await call.start()
+    await asyncio.sleep(0.5)
+    assert not call.running.done(), "The greeting must not end the call"
+    await ears(call).hear("जी, सही है।")
+    await call.ends(4)
+    assert call.problems == 0
+    assert call.transcript[-1].text == GOODBYE
+    assert GOODBYE.split("। ")[0] in " ".join(call.lines)
+
+
+async def test_a_last_question_keeps_the_call_open(call, monkeypatch):
+    left = use_replies(monkeypatch, GOODBYE, "पता है फ्लैट बारह।")
+    monkeypatch.setattr(bot, "HANG_UP_SECONDS", 1)
+    await call.start()
+    await asyncio.sleep(0.4)
+    await ears(call).hear("जी, सही है।")
+    await asyncio.sleep(0.8)
+    await ears(call).hear("रुकिए, पता क्या है?")
+    await asyncio.sleep(1.4)
+    assert left == []
+    assert not call.running.done()
+    assert call.problems == 0
+
+
+async def test_an_answer_to_the_goodbye_ends_the_call_at_once(call, monkeypatch):
+    left = use_replies(monkeypatch, GOODBYE, "This must not be said.")
+    monkeypatch.setattr(bot, "HANG_UP_SECONDS", 30)
+    await call.start()
+    await asyncio.sleep(0.4)
+    await ears(call).hear("जी, सही है।")
+    await asyncio.sleep(0.8)
+    await ears(call).hear("ठीक है, धन्यवाद।")
+    await call.ends(4)
+    assert len(left) == 1
     assert call.problems == 0
 
 

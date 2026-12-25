@@ -53,6 +53,11 @@ different voice has to say one word before each call. If there's no sound, the c
 the default, `bulbul:v4-flash`. A voice that fails in the middle of a call isn't replaced.
 The call ends instead.
 
+**Pukaar hangs up after its own goodbye** *(December 26, 2026)*. It waits two seconds for a last
+word, and a new question keeps the call open. Only a "नमस्ते" that comes with thanks counts, because
+the call also starts with one. Before that, code asks when the problem will be fixed, if nobody
+said it. The model sometimes forgot.
+
 ## Languages
 
 **You check the Hindi before the call.** Someone who writes in Tamil may not read Hindi, so

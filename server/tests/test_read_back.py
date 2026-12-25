@@ -2,7 +2,7 @@ from datetime import datetime
 
 import pytest
 
-from read_back import number_to_read_back, read_back_line
+from read_back import number_to_read_back, read_back_line, should_ask_for_time
 from result import Draft, Turn, build_result
 from spoken_numbers import contains_number
 
@@ -69,3 +69,32 @@ def test_the_final_check_accepts_the_line_that_code_speaks():
     draft = Draft(complaint_number="BL90315", follow_up_quote="24 घंटे में", summary="")
     result = build_result(turns, draft, datetime(2026, 12, 25, 11, 0))
     assert (result.status, result.complaint_number) == ("Done", "BL90315")
+
+
+@pytest.mark.parametrize(
+    ("given", "answer", "asks"),
+    [
+        ("आपका शिकायत नंबर है 4572।", "जी, सही है।", True),
+        ("आपका शिकायत नंबर है 4572, 24 घंटे में ठीक हो जाएगा।", "जी, सही है।", False),
+        ("आपका शिकायत नंबर है 4572।", "जी, सही है, कल तक हो जाएगा।", False),
+        ("आपका शिकायत नंबर है 4572।", "जी नहीं।", False),
+    ],
+)
+def test_the_time_is_asked_only_if_nobody_gave_it(given, answer, asks):
+    turns = [
+        Turn(speaker="operator", text=given),
+        Turn(speaker="agent", text=read_back_line("4572")),
+        Turn(speaker="operator", text=answer),
+    ]
+    assert should_ask_for_time(turns, CONSUMER_NUMBER) is asks
+
+
+def test_the_time_is_asked_once():
+    turns = [
+        Turn(speaker="operator", text="आपका शिकायत नंबर है 4572।"),
+        Turn(speaker="agent", text=read_back_line("4572")),
+        Turn(speaker="operator", text="जी, सही है।"),
+        Turn(speaker="agent", text="यह कब तक ठीक हो जाएगा?"),
+        Turn(speaker="operator", text="मुझे पता नहीं।"),
+    ]
+    assert not should_ask_for_time(turns, CONSUMER_NUMBER)

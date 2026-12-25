@@ -30,14 +30,16 @@ from config import (
     CALL_LIMIT_SECONDS,
     GOODBYE_SECONDS,
     GREETING_DELAY_SECONDS,
+    HANG_UP_SECONDS,
     LLM_MODEL,
     REPLY_LIMIT_SECONDS,
     STT_MODEL,
     Settings,
     Voice,
 )
+from goodbye import CallEnder, HangUpTimer, is_goodbye
 from guard import CallGuard
-from read_back import NumberReader
+from read_back import FixedLines
 from result import Turn
 from time_limit import run_with_limit
 from voice import build_tts
@@ -96,7 +98,8 @@ def build_worker(
                 transport.input(),
                 stt,
                 user_aggregator,
-                NumberReader(brief.consumer_number),
+                CallEnder(),
+                FixedLines(brief.consumer_number),
                 llm,
                 tts,
                 transport.output(),
@@ -115,6 +118,13 @@ def build_worker(
         await worker.cancel()
 
     guard = CallGuard(end_broken_call, REPLY_LIMIT_SECONDS)
+
+    async def hang_up():
+        logger.info("Both sides are done. Hanging up.")
+        # Waits its turn behind the words that are still being spoken.
+        await worker.queue_frames([EndFrame()])
+
+    hang_up_timer = HangUpTimer(hang_up, HANG_UP_SECONDS)
     worker.add_reached_upstream_filter((BotStartedSpeakingFrame,))
 
     @worker.event_handler("on_frame_reached_upstream")
@@ -129,6 +139,7 @@ def build_worker(
     @worker.event_handler("on_pipeline_finished")
     async def on_pipeline_finished(worker, frame):
         guard.close()
+        hang_up_timer.stop()
 
     @transport.event_handler("on_client_connected")
     async def on_client_connected(transport, client):
@@ -151,6 +162,7 @@ def build_worker(
     @user_aggregator.event_handler("on_user_turn_started")
     async def on_user_turn_started(aggregator, strategy):
         guard.relax()
+        hang_up_timer.stop()
 
     @user_aggregator.event_handler("on_user_turn_stopped")
     async def on_user_turn_stopped(aggregator, strategy, message):
@@ -162,6 +174,8 @@ def build_worker(
     async def on_assistant_turn_stopped(aggregator, message):
         if message.content:
             transcript.append(Turn(speaker="agent", text=message.content))
+            if is_goodbye(message.content):
+                hang_up_timer.start()
 
     return worker
 

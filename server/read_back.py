@@ -1,18 +1,25 @@
-"""Read the complaint number back with code, not with the language model.
+"""Lines that code speaks, because the language model sometimes gets them wrong.
 
-The model also knows the consumer number, and on a real call it read that one back instead.
+It reads the complaint number back. The model also knows the consumer number, and on a real call
+it read that one back instead. It also asks when the problem will be fixed, because the model
+sometimes said goodbye without asking.
 """
 
 from pipecat.frames.frames import Frame, LLMContextFrame, TTSSpeakFrame
 from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
+from calls import now_in_india
+from follow_up import parse_follow_up
 from live_number import COMPLAINT, NUMBER, OTHER_NUMBER, follow_number, numbers_in
 from result import Turn, words_in
 from spoken_numbers import NUMBER_WORDS, contains_number, simplify, spoken_characters
 
 # Words that can stand around a number without changing what it is.
 FILLER = {simplify(word) for word in "है हाँ जी नोट कीजिए करिए लिखिए लिख लीजिए".split()}
+
+
+TIME_LINE = "यह कब तक ठीक हो जाएगा?"
 
 
 def read_back_line(number: str) -> str:
@@ -38,6 +45,17 @@ def number_to_read_back(turns: list[Turn], consumer_number: str) -> str | None:
     return number
 
 
+def should_ask_for_time(turns: list[Turn], consumer_number: str) -> bool:
+    """True right after the operator confirmed the number, if they gave no time yet."""
+    if len(turns) < 2 or turns[-1].speaker != "operator" or turns[-2].speaker != "agent":
+        return False
+    check = follow_number(turns, consumer_number)
+    if not check.confirmed or not contains_number(turns[-2].text, check.number):
+        return False
+    now = now_in_india()
+    return not any(turn.speaker == "operator" and parse_follow_up(turn.text, now) for turn in turns)
+
+
 def _only_a_number(heard: str, consumer_number: str) -> str | None:
     """The number, if the operator said almost nothing else. "1912 पर कॉल कीजिए" does not count."""
     if words_in(heard) - NUMBER_WORDS.keys() - FILLER - NUMBER or words_in(heard) & OTHER_NUMBER:
@@ -54,8 +72,8 @@ def turns_in(context: LLMContext) -> list[Turn]:
     ]
 
 
-class NumberReader(FrameProcessor):
-    """Sits before the language model, and answers in its place when a number was given."""
+class FixedLines(FrameProcessor):
+    """Sits before the language model, and answers in its place when the line is known."""
 
     def __init__(self, consumer_number: str):
         super().__init__()
@@ -64,7 +82,9 @@ class NumberReader(FrameProcessor):
     async def process_frame(self, frame: Frame, direction: FrameDirection):
         await super().process_frame(frame, direction)
         if isinstance(frame, LLMContextFrame) and direction == FrameDirection.DOWNSTREAM:
-            number = number_to_read_back(turns_in(frame.context), self._consumer_number)
-            if number:
+            turns = turns_in(frame.context)
+            if number := number_to_read_back(turns, self._consumer_number):
                 frame = TTSSpeakFrame(read_back_line(number))
+            elif should_ask_for_time(turns, self._consumer_number):
+                frame = TTSSpeakFrame(TIME_LINE)
         await self.push_frame(frame, direction)
