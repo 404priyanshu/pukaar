@@ -34,6 +34,9 @@ You can try another Sarvam voice with `SARVAM_TTS_MODEL` and `SARVAM_TTS_VOICE` 
 `.env`. Pukaar tests it when you set up a call. If it does not work, the call
 uses the default voice.
 
+If Sarvam stops working during a call, the agent says sorry and ends the call.
+The card says that a technical problem cut the call short.
+
 Pukaar never calls a real helpline. All names, addresses and numbers in this
 repo are made up.
 
@@ -71,6 +74,8 @@ cd ../web
 npm run lint
 npm run build
 ```
+
+GitHub Actions runs the same checks on each pull request.
 
 Choices and the reasons for them are in [docs/decisions.md](docs/decisions.md).
 

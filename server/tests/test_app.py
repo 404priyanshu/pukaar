@@ -43,7 +43,7 @@ class FakeWebRTC:
 
 @pytest.fixture
 def client(monkeypatch):
-    async def fake_run_call(transport, settings, voice, brief, transcript):
+    async def fake_run_call(transport, settings, voice, brief, transcript, on_problem):
         transcript += [
             Turn(speaker="operator", text="नंबर 4572 है, 24 घंटे में ठीक होगा"),
             Turn(speaker="agent", text="चार, पाँच, सात, दो। सही है?"),
@@ -113,7 +113,11 @@ def test_operator_link_works_once_and_shows_no_private_details(client):
     call_id = new_call(client)
     client.post(f"/api/calls/{call_id}/offer", json={"sdp": "offer"})
     assert client.post(f"/api/calls/{call_id}/offer", json={"sdp": "offer"}).status_code == 409
-    assert set(client.get(f"/api/calls/{call_id}/operator").json()) == {"status", "link_expired"}
+    assert set(client.get(f"/api/calls/{call_id}/operator").json()) == {
+        "status",
+        "link_expired",
+        "cut_short",
+    }
 
 
 def test_failed_connection_can_be_tried_again(client):
@@ -153,3 +157,18 @@ def test_consumer_number_must_be_in_the_complaint():
     written = "mera consumer number 4021 7785 36 hai"
     assert keep_only_written_number(written, draft).consumer_number == "4021778536"
     assert keep_only_written_number("bijli nahi hai", draft).consumer_number == ""
+
+
+def test_a_call_that_breaks_says_so(client, monkeypatch):
+    async def broken_call(transport, settings, voice, brief, transcript, on_problem):
+        transcript.append(Turn(speaker="operator", text="जी, बताइए।"))
+        on_problem()
+
+    monkeypatch.setattr(server, "run_call", broken_call)
+    call_id = new_call(client)
+    assert client.get(f"/api/calls/{call_id}/operator").json()["cut_short"] is False
+    client.post(f"/api/calls/{call_id}/offer", json={"sdp": "offer"})
+    result = wait_for_result(client, call_id)
+    assert result["status"] == "Needs you"
+    assert result["reasons"][0] == "A technical problem cut the call short."
+    assert client.get(f"/api/calls/{call_id}/operator").json()["cut_short"] is True
