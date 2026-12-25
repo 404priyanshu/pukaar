@@ -109,6 +109,17 @@ def test_a_full_call_gives_a_result_card(client):
     assert (result["status"], result["complaint_number"]) == ("Done", "4572")
 
 
+def test_lines_can_be_read_during_the_call(client):
+    call_id = new_call(client)
+    assert client.get(f"/api/calls/{call_id}", headers=PASSCODE).json()["transcript"] == []
+    call = server.app.state.calls[call_id]
+    call.status = "in_call"
+    call.transcript.append(Turn(speaker="agent", text="नमस्ते"))
+    state = client.get(f"/api/calls/{call_id}", headers=PASSCODE).json()
+    assert state["transcript"] == [{"speaker": "agent", "text": "नमस्ते"}]
+    assert state["result"] is None
+
+
 def test_operator_link_works_once_and_shows_no_private_details(client):
     call_id = new_call(client)
     client.post(f"/api/calls/{call_id}/offer", json={"sdp": "offer"})

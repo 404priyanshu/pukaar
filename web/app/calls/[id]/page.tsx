@@ -7,6 +7,7 @@ import {
   ApiError,
   type CallState,
   type Result,
+  type Turn,
   getCall,
   messageOf,
   savePasscode,
@@ -38,6 +39,7 @@ export default function CallPage() {
         setCall(state);
         setError(null);
         if (state.status === "finished" || state.link_expired) return;
+        if (state.status === "in_call") next = 700;
       } catch (problem) {
         if (stopped) return;
         const failure = problem instanceof ApiError ? problem : new ApiError(0, messageOf(problem));
@@ -95,8 +97,19 @@ export default function CallPage() {
       <h1 aria-live="polite">{call ? STATUS_TEXT[call.status] : "Loading…"}</h1>
       {error && <p role="alert">{error.message} Trying again…</p>}
       {call?.status === "waiting" && <OperatorLink id={id} />}
-      {call?.status === "in_call" && (
-        <p className="lead">You can relax. The result card appears here when the call ends.</p>
+      {(call?.status === "in_call" || call?.status === "writing_result") && (
+        <>
+          <p className="lead">
+            Each line appears after it is spoken. The result card comes when the call ends.
+          </p>
+          <div className="card live" role="log" aria-label="Live transcript" tabIndex={0}>
+            {call.transcript.length > 0 ? (
+              <Transcript turns={call.transcript} />
+            ) : (
+              <p className="lead">Waiting for the first words…</p>
+            )}
+          </div>
+        </>
       )}
     </div>
   );
@@ -138,6 +151,19 @@ function OperatorLink({ id }: { id: string }) {
   );
 }
 
+function Transcript({ turns }: { turns: Turn[] }) {
+  return (
+    <ol className="transcript">
+      {turns.map((turn, index) => (
+        <li key={index}>
+          <strong>{turn.speaker === "agent" ? "Pukaar" : "Operator"}</strong>
+          <span lang="hi">{turn.text}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function ResultCard({ result }: { result: Result }) {
   const done = result.status === "Done";
   const date =
@@ -173,14 +199,7 @@ function ResultCard({ result }: { result: Result }) {
         <details open={!done}>
           <summary>Transcript</summary>
           {result.transcript.length === 0 && <p>Nobody spoke on this call.</p>}
-          <ol className="transcript">
-            {result.transcript.map((turn, index) => (
-              <li key={index}>
-                <strong>{turn.speaker === "agent" ? "Pukaar" : "Operator"}</strong>
-                <span lang="hi">{turn.text}</span>
-              </li>
-            ))}
-          </ol>
+          <Transcript turns={result.transcript} />
         </details>
       </article>
       <Link href="/">Make another call</Link>

@@ -218,9 +218,20 @@ summary {
 .transcript {
   display: grid;
   gap: 0.9rem;
-  margin-top: 1rem;
   padding: 0;
   list-style: none;
+}
+
+details .transcript {
+  margin-top: 1rem;
+}
+
+/* The reversed direction keeps the newest line in view. */
+.live {
+  display: flex;
+  flex-direction: column-reverse;
+  max-height: 60dvh;
+  overflow-y: auto;
 }
 
 .transcript strong {
