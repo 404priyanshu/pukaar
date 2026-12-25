@@ -7,6 +7,8 @@ so this module turns speech into plain digits and letters that can be compared.
 import re
 import unicodedata
 
+from brief import HINDI_DIGITS
+
 NUKTA = "\u093c"
 BREAK = " "
 
@@ -93,6 +95,10 @@ _CLOCK_TIME = re.compile(
 )
 
 
+def _simple_words(words: str) -> str:
+    return "|".join(sorted({simplify(word) for word in words.split()}, key=len, reverse=True))
+
+
 def simplify(text: str) -> str:
     """Remove spelling differences that do not change the word."""
     text = unicodedata.normalize("NFD", text).replace(NUKTA, "")
@@ -119,8 +125,26 @@ _TOKEN = re.compile(r"[0-9]+|[a-z]+|[\u0900-\u0963\u0970-\u097f]+|[\u0980-\u0d7f
 _NOT_A_DIGIT = re.compile(r"\b(एक|ek) (बार|मिनट|सेकंड|और|baar|bar|minute|min|second|aur)(?!\w)")
 
 
+# A length of time, such as "24 घंटे" or "दो से तीन दिन". Said right after a complaint number,
+# it would look like the end of that number.
+_UNITS = _simple_words(
+    "घंटे घंटों घंटा घण्टे घण्टों दिन दिनों हफ्ते हफ़्ते सप्ताह महीने मिनट "
+    "ghante ghanton ghanta din dino hafte hours hour days day weeks week minutes minute"
+)
+_COUNT = rf"(?:[0-9]{{1,3}}|{'|'.join(sorted(NUMBER_WORDS, key=len, reverse=True))})"
+_TIME_SPAN = re.compile(
+    rf"(?<![\w\u0900-\u0963])(?:{_COUNT}\s*(?:से|या|to|se|-|–)\s*)?{_COUNT}\s*(?:{_UNITS})"
+    rf"(?![\w\u0900-\u0963])"
+)
+
+
 def to_ascii_digits(text: str) -> str:
     return "".join(str(unicodedata.digit(c)) if c.isdigit() else c for c in text)
+
+
+def without_time_spans(text: str) -> str:
+    """Drop "24 घंटे", so that "4572, 24 घंटे में" is not read as 457224."""
+    return _TIME_SPAN.sub(".", to_ascii_digits(simplify(text)))
 
 
 def spoken_stream(text: str) -> str:
@@ -159,6 +183,11 @@ _COMMON_ROMAN = set(
 )
 
 
+def spoken_characters(number: str) -> str:
+    """Turn "BL45" into "बी, एल, चार, पाँच" so the voice reads one character at a time."""
+    return ", ".join(_LETTER_NAMES.get(c) or HINDI_DIGITS[c] for c in clean_number(number))
+
+
 def clean_number(number: str) -> str:
     """Drop spaces and punctuation from a written complaint number."""
     return re.sub(r"[^0-9A-Z]", "", to_ascii_digits(number).upper())
@@ -169,7 +198,7 @@ def contains_number(text: str, number: str) -> bool:
     wanted = clean_number(number)
     if not wanted:
         return False
-    stream = spoken_stream(text)
+    stream = spoken_stream(without_time_spans(text))
     start = stream.find(wanted)
     while start != -1:
         before = stream[start - 1] if start else BREAK

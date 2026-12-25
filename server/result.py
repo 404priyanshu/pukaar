@@ -7,7 +7,13 @@ from typing import Literal
 from pydantic import BaseModel
 
 from follow_up import parse_follow_up
-from spoken_numbers import clean_number, contains_number, simplify, spoken_stream
+from spoken_numbers import (
+    clean_number,
+    contains_number,
+    simplify,
+    spoken_stream,
+    without_time_spans,
+)
 
 MIN_NUMBER_LENGTH = 4
 MAX_TURNS_FOR_ONE_NUMBER = 4
@@ -72,7 +78,7 @@ def _operator_changed_it(turns: list[Turn], number: str) -> bool:
     """True if a different number of the same length comes up later."""
     for turn in turns:
         if turn.speaker == "operator":
-            for run in spoken_stream(turn.text).split():
+            for run in spoken_stream(without_time_spans(turn.text)).split():
                 if len(run) == len(number) and run != number and any(c.isdigit() for c in run):
                     return True
     return False

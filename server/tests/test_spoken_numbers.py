@@ -1,6 +1,12 @@
 import pytest
 
-from spoken_numbers import NUMBER_WORDS, clean_number, contains_number, spoken_stream
+from spoken_numbers import (
+    NUMBER_WORDS,
+    clean_number,
+    contains_number,
+    spoken_characters,
+    spoken_stream,
+)
 
 
 @pytest.mark.parametrize(
@@ -70,3 +76,23 @@ def test_clock_times_are_not_numbers(text):
 
 def test_a_number_next_to_a_time_is_still_found():
     assert contains_number("नंबर 126547, कल 4:30-5:00 बजे", "126547")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "आपका शिकायत नंबर है 4572, 24 घंटे में ठीक हो जाएगा।",
+        "चार पाँच सात दो, चौबीस घंटे में",
+        "4572, 24 से 48 घंटे में",
+        "4572 24-48 hours",
+        "चार पाँच सात दो, दो दिन में",
+    ],
+)
+def test_a_length_of_time_is_not_the_end_of_the_number(text):
+    assert contains_number(text, "4572")
+    assert not contains_number(text, "457224")
+
+
+def test_letters_and_digits_can_be_read_aloud_and_heard_again():
+    assert spoken_characters("BL-45") == "बी, एल, चार, पाँच"
+    assert contains_number(spoken_characters("GKA90315"), "GKA90315")
