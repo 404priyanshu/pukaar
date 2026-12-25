@@ -37,6 +37,7 @@ from config import (
     Voice,
 )
 from guard import CallGuard
+from read_back import NumberReader
 from result import Turn
 from time_limit import run_with_limit
 from voice import build_tts
@@ -95,6 +96,7 @@ def build_worker(
                 transport.input(),
                 stt,
                 user_aggregator,
+                NumberReader(brief.consumer_number),
                 llm,
                 tts,
                 transport.output(),

@@ -8,7 +8,13 @@ than a late one.
 from pydantic import BaseModel
 
 from result import MIN_NUMBER_LENGTH, Turn, check_complaint_number, operator_said, words_in
-from spoken_numbers import EVERYDAY_LETTERS, contains_number, simplify, spoken_stream
+from spoken_numbers import (
+    EVERYDAY_LETTERS,
+    contains_number,
+    simplify,
+    spoken_stream,
+    without_time_spans,
+)
 
 # With letters mixed in, short runs are more often a house number than a complaint number.
 MIN_DIGITS = 3
@@ -36,9 +42,9 @@ class NumberCheck(BaseModel):
     confirmed: bool = False
 
 
-def _numbers_in(text: str, consumer_number: str) -> list[str]:
+def numbers_in(text: str, consumer_number: str) -> list[str]:
     found = []
-    for run in spoken_stream(text).split():
+    for run in spoken_stream(without_time_spans(text)).split():
         number = run.strip("".join(EVERYDAY_LETTERS))
         long_enough = len(number) >= MIN_NUMBER_LENGTH
         if long_enough and sum(c.isdigit() for c in number) >= MIN_DIGITS:
@@ -61,7 +67,7 @@ def follow_number(turns: list[Turn], consumer_number: str) -> NumberCheck:
     number: str | None = None
     asked = ""
     for i, turn in enumerate(turns):
-        found = _numbers_in(turn.text, consumer_number)
+        found = numbers_in(turn.text, consumer_number)
         if turn.speaker == "agent":
             asked = turn.text
             # A number given in pieces is only whole once the agent reads it back.

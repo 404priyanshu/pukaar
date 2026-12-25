@@ -26,6 +26,7 @@ def test_prompt_has_the_facts_and_the_safety_rules():
     assert "Never guess" in prompt
     assert "Never say that the name is not needed" in prompt
     assert "AI assistant" in prompt
+    assert "Never mix them up" in prompt
 
 
 def test_opening_line_names_the_person_we_call_for():

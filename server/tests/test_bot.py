@@ -177,6 +177,17 @@ async def test_a_stuck_language_model_ends_the_call(call, monkeypatch):
     assert [turn.text for turn in call.transcript if turn.speaker == "operator"] == ["जी, बताइए।"]
 
 
+async def test_code_reads_the_complaint_number_back(call, monkeypatch):
+    # The language model cannot be reached, so this line can only come from code.
+    use_language_model(monkeypatch, NOWHERE)
+    await call.start()
+    await asyncio.sleep(0.4)
+    await ears(call).hear("आपका शिकायत नंबर है 4572, 24 घंटे में ठीक हो जाएगा।")
+    await asyncio.sleep(0.9)
+    assert "चार, पाँच, सात, दो" in " ".join(call.lines)
+    assert call.problems == 0
+
+
 async def test_lost_speech_to_text_ends_the_call(call, monkeypatch):
     class LostEars(SarvamRealtimeSTTService):
         def __init__(self, **options):
