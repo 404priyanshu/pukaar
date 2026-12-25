@@ -67,8 +67,9 @@ doesn't match what you wrote, there's no call.
 
 **Two models translate.** We compared them on made-up complaints and call lines. Sarvam 105B
 kept the meaning of spoken lines and took about 0.3 seconds. Mayura took about 1.5 seconds
-and sometimes changed the meaning: "since 8 last night" became "since 2009". Mayura was right
-on the short written sentences of the result, so that's its job.
+and sometimes changed the meaning: "since 8 last night" became "since 2009". So 105B translates
+the call and its summary. Mayura turned a power cut into "non-payment of electricity" there, so
+it only translates the short, fixed notes on the result.
 
 **Translations are only for reading.** The number and date checks always use the Hindi. If a
 translated line has a number nobody said, you see only the Hindi. If translation stops
@@ -108,6 +109,21 @@ phone provider, no extra account and no extra cost.
 **Online, the audio goes through a relay.** Most hosts only let web traffic in, and WebRTC can't
 get through. So both sides connect out to Cloudflare's TURN relay. We chose this over sending
 audio through a WebSocket, because the tested voice code stays the same.
+
+## The live demo
+
+**Anyone can watch a call, and an AI plays the helpline** *(December 26, 2026)*. Before, a visitor
+needed a friend to play the operator, and most people would leave. Pukaar's side is the real thing:
+it hears the operator through speech to text and doesn't know that it's a demo. The operator
+follows simple rules. It gives a wrong number first and then corrects it, because catching that is
+what Pukaar is for. The number is new each time.
+
+**If a live call isn't possible, the page plays a recorded one** *(December 26, 2026)*. It says that
+it's a recording. Live demo calls have their own daily limits, and end when nobody listens.
+
+**The line moves with the real sound** *(December 26, 2026)*. Hindi letters hang from a line on top.
+On the call page that line runs between the two names and is the phone line. It moves with the loudness
+of each voice, not with a loop.
 
 ## Calling real phones
 

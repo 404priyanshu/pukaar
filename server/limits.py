@@ -8,11 +8,14 @@ from pathlib import Path
 
 from calls import Call, now_in_india
 from config import (
+    DEMO_CALLS_AT_ONCE,
+    DEMO_CALLS_PER_DAY,
     PHONE_CALLS_PER_DAY,
     PUBLIC_BRIEFS_PER_DAY,
     PUBLIC_CALLS_AT_ONCE,
     VISITOR_BRIEFS_PER_DAY,
     VISITOR_CALLS_PER_DAY,
+    VISITOR_DEMOS_PER_DAY,
 )
 
 DAY = timedelta(hours=24)
@@ -84,7 +87,10 @@ class PublicLimits:
             )
 
     def check_line_is_free(self, calls: Iterable[Call]) -> None:
-        live = sum(call.visitor is not None and call.status == "in_call" for call in calls)
+        live = sum(
+            call.visitor is not None and call.audience is None and call.status == "in_call"
+            for call in calls
+        )
         if live >= PUBLIC_CALLS_AT_ONCE:
             raise LimitReached("All lines are busy. Please try again in a few minutes.")
 
@@ -106,6 +112,19 @@ class PublicLimits:
     def count_phone_call(self) -> None:
         self._everyone.add("phone calls")
 
+    def count_demo(self, visitor: str | None, calls: Iterable[Call]) -> None:
+        """The message of each limit ends the live try. The page then plays a recorded call."""
+        if self._everyone.count("demos") >= DEMO_CALLS_PER_DAY:
+            raise LimitReached("All of today's live demo calls are used.")
+        if visitor and self._visitors.count(f"demos {visitor}") >= VISITOR_DEMOS_PER_DAY:
+            raise LimitReached("You have watched all of your live demo calls for today.")
+        live = sum(call.audience is not None and call.status == "in_call" for call in calls)
+        if live >= DEMO_CALLS_AT_ONCE:
+            raise LimitReached("Other people are watching live calls right now.")
+        if visitor:
+            self._visitors.add(f"demos {visitor}")
+        self._everyone.add("demos")
+
     def count_brief(self, visitor: str) -> None:
         name = f"briefs {visitor}"
         if (
@@ -122,5 +141,8 @@ def _held(calls: Iterable[Call]) -> list[Call]:
     return [
         call
         for call in calls
-        if call.visitor is not None and not call.counted and not call.link_expired
+        if call.visitor is not None
+        and call.audience is None
+        and not call.counted
+        and not call.link_expired
     ]

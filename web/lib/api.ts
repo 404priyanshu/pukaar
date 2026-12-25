@@ -45,6 +45,8 @@ export type CallState = {
   contacts: string[];
   contact: string | null;
   phone_problem: string | null;
+  /** An AI plays the operator, and the page can play the sound of the call. */
+  is_demo: boolean;
 };
 
 /** Whether people without the passcode can set up calls, and how many are left today. */
@@ -115,6 +117,10 @@ export const createCall = (
   passcode: string,
 ) => request<{ id: string; key: string }>("/calls", passcode, { brief, language, spoken });
 
+/** A call that an AI operator answers. It starts when the call page listens. */
+export const createDemo = (passcode: string) =>
+  request<{ id: string; key: string }>("/demo", passcode, {});
+
 export const getCall = (id: string, passcode: string) =>
   request<CallState>(`/calls/${encodeURIComponent(id)}`, passcode, undefined, savedCallKey(id));
 
@@ -146,4 +152,4 @@ export const savedPasscode = () => sessionStorage.getItem(PASSCODE_KEY) ?? "";
 const callKeyName = (id: string) => `pukaar-call-${id}`;
 export const saveCallKey = (id: string, key: string) =>
   sessionStorage.setItem(callKeyName(id), key);
-const savedCallKey = (id: string) => sessionStorage.getItem(callKeyName(id)) ?? "";
+export const savedCallKey = (id: string) => sessionStorage.getItem(callKeyName(id)) ?? "";

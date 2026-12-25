@@ -11,6 +11,7 @@ DEFAULT_TTS_MODEL = "bulbul:v4-flash"
 TRANSLATE_MODEL = "mayura:v1"
 
 LLM_BASE_URL = "https://api.sarvam.ai/v2"
+TTS_URL = "https://api.sarvam.ai/text-to-speech"
 TRANSLATE_URL = "https://api.sarvam.ai/translate"
 RELAY_URL = "https://rtc.live.cloudflare.com/v1/turn/keys/{key_id}/credentials/generate-ice-servers"
 VOBIZ_URL = "https://api.vobiz.ai/api/v1"
@@ -37,6 +38,10 @@ MIN_PASSCODE_LENGTH = 8
 # Limits for people without the passcode. The number of calls a day is set in the environment.
 VISITOR_CALLS_PER_DAY = 3
 PUBLIC_CALLS_AT_ONCE = 2
+# Calls to the AI operator, which people can only watch. They have their own limits.
+DEMO_CALLS_PER_DAY = 40
+VISITOR_DEMOS_PER_DAY = 6
+DEMO_CALLS_AT_ONCE = 3
 PUBLIC_BRIEFS_PER_DAY = 200
 VISITOR_BRIEFS_PER_DAY = 30
 
@@ -46,6 +51,11 @@ class Voice:
     model: str = field(repr=False)
     name: str = field(repr=False)
 
+
+# A man's voice, so that it is easy to hear who is speaking.
+OPERATOR_VOICE = "shubh_hi_customer"
+OPERATOR_SAMPLE_RATE = 16000
+AGENT_SAMPLE_RATE = 24000
 
 DEFAULT_VOICE = Voice(model=DEFAULT_TTS_MODEL, name="aparna_hi_customer")
 

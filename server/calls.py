@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 from loguru import logger
 
+from audience import Audience
 from brief import CallBrief
 from config import (
     CALL_KEPT_HOURS,
@@ -50,6 +51,8 @@ class Call:
     # Who set it up without the passcode. None means that the passcode was used.
     visitor: str | None = field(default=None, repr=False)
     counted: bool = False
+    # Set when an AI operator answers. People can only watch such a call.
+    audience: Audience | None = field(default=None, repr=False)
     id: str = field(default_factory=lambda: secrets.token_urlsafe(16))
     # The operator knows the id. Only the person who set up the call gets the key.
     key: str = field(default_factory=lambda: secrets.token_urlsafe(16), repr=False)
@@ -124,7 +127,7 @@ async def finish_call(
     talk: Callable[[], Awaitable[None]],
     read_call: Callable[[list[Turn]], Awaitable[Draft]],
     translate_speech: Translate,
-    translate_text: Translate,
+    translate_reason: Translate,
 ) -> None:
     """Hold the conversation, then always leave a result card behind."""
     live = None
@@ -151,6 +154,6 @@ async def finish_call(
         await translate_missing(translate_speech, call.transcript, call.language)
     result = build_result(call.transcript, draft, now_in_india(), call.cut_short)
     if call.language != HINDI:
-        result = await translate_result(translate_text, result, call.language)
+        result = await translate_result(translate_speech, translate_reason, result, call.language)
     call.result = result
     call.status = "finished"

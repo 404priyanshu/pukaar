@@ -19,5 +19,6 @@ RUN uv sync --locked --no-dev --no-cache
 COPY server/*.py ./
 COPY --from=web /web/.next/standalone /app/web
 COPY --from=web /web/.next/static /app/web/.next/static
+COPY --from=web /web/public /app/web/public
 COPY start.sh /app/start.sh
 CMD ["bash", "/app/start.sh"]

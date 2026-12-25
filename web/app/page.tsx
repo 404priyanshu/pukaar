@@ -7,6 +7,7 @@ import {
   type Brief,
   type HindiBrief,
   createCall,
+  createDemo,
   getAccess,
   messageOf,
   readComplaint,
@@ -15,6 +16,7 @@ import {
   writeInHindi,
 } from "@/lib/api";
 import { HINDI, LANGUAGES, webCode } from "@/lib/languages";
+import { allowSound } from "@/lib/listen";
 import { Hero } from "./sheet";
 
 const FIELDS: { name: keyof Brief; label: string; long?: boolean }[] = [
@@ -63,6 +65,19 @@ export default function Home() {
     }
   }
 
+  async function watchCall() {
+    allowSound();
+    setBusy(true);
+    try {
+      const { id, key } = await createDemo(passcode);
+      saveCallKey(id, key);
+      router.push(`/calls/${id}`);
+    } catch {
+      // Too many live calls for today, or no server. The recorded call always works.
+      router.push("/demo");
+    }
+  }
+
   function writeBrief(event: FormEvent) {
     event.preventDefault();
     void run(async () => {
@@ -96,6 +111,12 @@ export default function Home() {
     return (
       <Hero title="Which call have you been putting off?">
         <p>Write it in your language, like a text to a friend. Pukaar makes the call in Hindi.</p>
+        <div className="watch">
+          <button type="button" disabled={busy || access === null} onClick={watchCall}>
+            Watch Pukaar make a call
+          </button>
+          <p>A live call with an AI helpline. Turn your sound on.</p>
+        </div>
         <form onSubmit={writeBrief} className="frame">
           <label className="language">
             Your language

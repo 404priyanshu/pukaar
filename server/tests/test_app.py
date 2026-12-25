@@ -299,7 +299,7 @@ def test_result_and_lines_come_back_in_the_users_language(client):
     client.post(f"/api/calls/{call_id}/offer", json={"sdp": "offer"})
     result = wait_for_result(client, call_id)
     assert (result["status"], result["complaint_number"]) == ("Done", "4572")
-    assert result["summary"] == "ta-IN: Ho gaya."
+    assert result["summary"] == "ta-IN, Ho gaya."
     assert [turn["translation"] for turn in result["transcript"]] == [
         f"ta-IN, {turn['text']}" for turn in result["transcript"]
     ]

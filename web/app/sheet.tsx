@@ -1,4 +1,5 @@
 import type { Brief, NumberCheck } from "@/lib/api";
+import { type LineState, VoiceLine } from "./voice-line";
 
 const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -35,33 +36,36 @@ export function Hero({
   );
 }
 
-/** The call page. It keeps the same layout from waiting to result, so nothing jumps. */
+/** The call page. It keeps the same layout from waiting to result, so nothing jumps.
+    Both names hang from the line between them, and the state of the call is in the middle. */
 export function Sheet({
   title,
-  live = false,
   seconds,
+  line,
   children,
 }: {
   title: string;
-  live?: boolean;
   seconds?: number;
+  line: LineState;
   children: React.ReactNode;
 }) {
   return (
     <div className="page sheet">
-      <Head>
-        <h1 aria-live="polite" className={live ? "live" : undefined}>
-          {title}
-        </h1>
-        <p className="time" role={live ? "timer" : undefined}>
+      <header className="line-head">
+        <VoiceLine state={line} />
+        <p className="sr-only">Pukaar and the helpline</p>
+        <div className="state">
+          <h1 aria-live="polite" className={line.live && !line.recorded ? "live" : undefined}>
+            {title}
+          </h1>
           {seconds !== undefined && (
-            <>
+            <p className="time" role={line.live ? "timer" : undefined}>
               <span className="sr-only">Call time </span>
               {clock(seconds)}
-            </>
+            </p>
           )}
-        </p>
-      </Head>
+        </div>
+      </header>
       <div className="frame">{children}</div>
     </div>
   );

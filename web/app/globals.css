@@ -166,31 +166,79 @@ h2 {
   color: var(--teal);
 }
 
-.head h1 {
-  flex: 1;
-  padding-top: 0.45rem;
-  font-size: 1.6rem;
-  font-weight: 600;
-  line-height: 1.1;
+.time {
+  font-variant-numeric: tabular-nums;
 }
 
-.head .live::before {
+/* The line between the two voices. The names are drawn on the canvas. */
+.line-head {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 8rem;
+  margin-bottom: 0.7rem;
+}
+
+.voice-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 7.4rem;
+  font-family: var(--display), sans-serif;
+  font-size: 2.6rem;
+  pointer-events: none;
+}
+
+.state {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  color: var(--ink);
+}
+
+.state h1,
+.state .time {
+  padding: 0;
+  font-family: var(--display), sans-serif;
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.state .time {
+  color: var(--muted);
+}
+
+.live::before {
   content: "";
   display: inline-block;
-  width: 0.7rem;
-  height: 0.7rem;
-  margin: 0 0.6rem 0.1rem 0;
+  width: 0.65rem;
+  height: 0.65rem;
+  margin: 0 0.55rem 0.1rem 0;
   border-radius: 50%;
   background: var(--red);
 }
 
-.time {
-  padding-top: 0.45rem;
-  font-family: var(--display), sans-serif;
-  font-size: 1.6rem;
-  font-weight: 600;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
+.sound {
+  position: fixed;
+  inset: auto 0 4rem;
+  z-index: 1;
+  width: fit-content;
+  margin-inline: auto;
+  box-shadow: 0 0.8rem 2rem rgb(80 10 70 / 0.25);
+}
+
+.watch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.1rem;
+}
+
+.watch p {
+  max-width: 24rem;
+  color: var(--muted);
 }
 
 .hero {
@@ -810,8 +858,18 @@ h2 {
     gap: 1rem;
   }
 
-  .head h1 {
-    font-size: 1.35rem;
+  .line-head {
+    height: 7.8rem;
+  }
+
+  .voice-line {
+    height: 6.6rem;
+    font-size: 2.1rem;
+  }
+
+  .state h1,
+  .state .time {
+    font-size: 1.25rem;
   }
 
   .log {
