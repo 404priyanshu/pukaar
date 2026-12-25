@@ -21,9 +21,10 @@ from pydantic import BaseModel, Field
 
 from bot import run_call
 from brief import CallBrief
-from calls import Call, finish_call
+from calls import Call, finish_call, now_in_india
 from config import load_settings
 from language_model import BriefDraft, LanguageModel
+from live_number import NumberCheck
 from logs import set_up_logs
 from result import ResultCard, Turn
 from voice import pick_voice
@@ -79,8 +80,10 @@ class NewCall(BaseModel):
 class CallState(BaseModel):
     status: str
     link_expired: bool
+    seconds: int
     brief: CallBrief
     transcript: list[Turn]
+    number_check: NumberCheck
     result: ResultCard | None
 
 
@@ -124,8 +127,10 @@ async def get_call(call: FoundCall) -> CallState:
     return CallState(
         status=call.status,
         link_expired=call.link_expired,
+        seconds=call.seconds,
         brief=call.brief,
         transcript=call.transcript,
+        number_check=call.number_check,
         result=call.result,
     )
 
@@ -148,6 +153,7 @@ async def join_call(call: FoundCall, offer: Offer, request: Request) -> Answer:
     if call.status != "waiting":
         raise HTTPException(409, "This call has already been answered")
     call.status = "in_call"
+    call.answered = now_in_india()
 
     async def start(connection: SmallWebRTCConnection) -> None:
         transport = SmallWebRTCTransport(
@@ -176,5 +182,6 @@ async def join_call(call: FoundCall, offer: Offer, request: Request) -> Answer:
         )
     except Exception as error:
         call.status = "waiting"
+        call.answered = None
         raise HTTPException(400, "Could not connect the call") from error
     return Answer(sdp=answer["sdp"])

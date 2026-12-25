@@ -11,6 +11,7 @@ from loguru import logger
 
 from brief import CallBrief
 from config import DEFAULT_VOICE, OPERATOR_LINK_MINUTES, Voice
+from live_number import NumberCheck, follow_number
 from result import Draft, ResultCard, Turn, build_result
 
 INDIA = ZoneInfo("Asia/Kolkata")
@@ -29,12 +30,31 @@ class Call:
     id: str = field(default_factory=lambda: secrets.token_urlsafe(16))
     created: datetime = field(default_factory=now_in_india)
     status: Status = "waiting"
+    answered: datetime | None = None
+    ended: datetime | None = None
     transcript: list[Turn] = field(default_factory=list)
     cut_short: bool = False
     result: ResultCard | None = None
 
     def mark_cut_short(self) -> None:
         self.cut_short = True
+
+    @property
+    def seconds(self) -> int:
+        if self.answered is None:
+            return 0
+        return int(((self.ended or now_in_india()) - self.answered).total_seconds())
+
+    @property
+    def number_check(self) -> NumberCheck:
+        check = follow_number(self.transcript, self.brief.consumer_number)
+        if self.result is None:
+            return check
+        # After the call, the result decides. A number that failed is not shown.
+        number = self.result.complaint_number
+        if number:
+            return NumberCheck(number=number, said=True, read_back=True, confirmed=True)
+        return check.model_copy(update={"number": None, "confirmed": False})
 
     @property
     def link_expired(self) -> bool:
@@ -54,6 +74,7 @@ async def finish_call(
         logger.exception("The call stopped with an error")
         call.mark_cut_short()
 
+    call.ended = now_in_india()
     call.status = "writing_result"
     draft = None
     if any(turn.speaker == "operator" for turn in call.transcript):
