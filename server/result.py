@@ -24,6 +24,8 @@ NO = {simplify(word) for word in _NO}
 class Turn(BaseModel):
     speaker: Literal["agent", "operator"]
     text: str
+    # In the user's language. Only the page shows it. The checks always read the text.
+    translation: str | None = None
 
 
 class Draft(BaseModel):
@@ -119,7 +121,7 @@ def check_follow_up(turns: list[Turn], quote: str, now: datetime) -> tuple[str |
     return found.isoformat(), None
 
 
-def _safe_summary(summary: str) -> str:
+def safe_summary(summary: str) -> str:
     """The summary must not bring in a number that was not checked."""
     summary = summary.strip()
     if any(sum(c.isdigit() for c in run) >= 3 for run in spoken_stream(summary).split()):
@@ -128,6 +130,7 @@ def _safe_summary(summary: str) -> str:
 
 
 CUT_SHORT = "A technical problem cut the call short."
+NO_SUMMARY = "No summary. Please read the transcript."
 
 
 def build_result(
@@ -145,7 +148,7 @@ def build_result(
         number, number_problem = check_complaint_number(turns, draft.complaint_number)
         date, date_problem = check_follow_up(turns, draft.follow_up_quote, now)
         reasons = [problem for problem in (number_problem, date_problem) if problem]
-        summary = _safe_summary(draft.summary)
+        summary = safe_summary(draft.summary)
     # If everything was confirmed before the problem, the complaint is still done.
     if cut_short and (reasons or number is None):
         reasons.insert(0, CUT_SHORT)
@@ -154,6 +157,6 @@ def build_result(
         reasons=reasons,
         complaint_number=number,
         follow_up_date=date,
-        summary=summary or "No summary. Please read the transcript.",
+        summary=summary or NO_SUMMARY,
         transcript=turns,
     )

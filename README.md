@@ -19,14 +19,18 @@ flowchart LR
     Check --> Card[Result card]
 ```
 
-1. You write a complaint in Hinglish. Pukaar turns it into a short call brief,
-   and you check it.
+1. You write a complaint in Hindi, Hinglish, English or one of nine other Indian
+   languages. Pukaar turns it into a short call brief, and you check it. If you
+   did not write in Hindi, you also see what Pukaar will tell the operator,
+   translated back into your language.
 2. You send the operator link to a friend. It works for one call.
 3. The agent talks to your friend in Hindi. Each line appears on your page after
    it is spoken, and the complaint number is ticked off as it is said, read back
    and confirmed. Each call ends after 3 minutes.
 4. You get a card with the complaint number, follow-up date, summary and
-   transcript.
+   transcript. The call is always in Hindi. The lines, the summary and the
+   follow-up date also appear in your language. The buttons and labels are in
+   English.
 
 The card shows a complaint number only if the operator said it, the agent read
 it back, and the operator said yes. If anything is missing or unclear, the card

@@ -7,7 +7,14 @@ export type Brief = {
 
 export type CallStatus = "waiting" | "in_call" | "writing_result" | "finished";
 
-export type Turn = { speaker: "agent" | "operator"; text: string };
+export type Turn = {
+  speaker: "agent" | "operator";
+  text: string;
+  translation: string | null;
+};
+
+/** What the agent will say, and the same words translated back for the user to check. */
+export type HindiBrief = { spoken: Brief; check: Brief };
 
 export type Result = {
   status: "Done" | "Needs you";
@@ -29,6 +36,7 @@ export type CallState = {
   status: CallStatus;
   link_expired: boolean;
   seconds: number;
+  language: string;
   brief: Brief;
   transcript: Turn[];
   number_check: NumberCheck;
@@ -82,8 +90,15 @@ async function request<T>(path: string, passcode?: string, body?: unknown): Prom
 export const readComplaint = (text: string, passcode: string) =>
   request<Brief>("/briefs", passcode, { text });
 
-export const createCall = (brief: Brief, passcode: string) =>
-  request<{ id: string }>("/calls", passcode, brief);
+export const writeInHindi = (brief: Brief, language: string, passcode: string) =>
+  request<HindiBrief>("/briefs/hindi", passcode, { brief, language });
+
+export const createCall = (
+  brief: Brief,
+  language: string,
+  spoken: Brief | null,
+  passcode: string,
+) => request<{ id: string }>("/calls", passcode, { brief, language, spoken });
 
 export const getCall = (id: string, passcode: string) =>
   request<CallState>(`/calls/${encodeURIComponent(id)}`, passcode);

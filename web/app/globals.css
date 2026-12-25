@@ -279,6 +279,7 @@ h2 {
 }
 
 input,
+select,
 textarea {
   display: block;
   width: 100%;
@@ -346,6 +347,7 @@ textarea {
 }
 
 .passcode input,
+.language select,
 .copy input {
   padding: 0.6rem 1rem 0.5rem;
   border: 1px solid #937e98;
@@ -355,6 +357,42 @@ textarea {
 
 .passcode input {
   width: 11rem;
+}
+
+.language {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 1rem 1.5rem 0;
+  white-space: nowrap;
+}
+
+.language select {
+  appearance: none;
+  width: auto;
+  min-width: 0;
+  padding-right: 2.6rem;
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%232b1331' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E")
+    right 1rem center / 0.8rem no-repeat;
+  cursor: pointer;
+}
+
+/* The words that the agent will use, for the user to check before the call. */
+.spoken {
+  display: grid;
+  gap: 0.4rem;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--pink-soft);
+}
+
+.spoken h2 {
+  font-size: 1.35rem;
+}
+
+.spoken .hindi {
+  color: #5d4662;
 }
 
 .unlock {
@@ -538,6 +576,12 @@ h2 {
   border-bottom-right-radius: var(--corner);
 }
 
+.transcript .translation {
+  display: block;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
 /* The newest line is the voice that you hear now. */
 .log .agent:last-child > span {
   border-color: var(--pink);
@@ -548,6 +592,10 @@ h2 {
 .log .operator:last-child > span {
   border-color: var(--teal);
   background: var(--teal);
+  color: #fff;
+}
+
+.log li:last-child .translation {
   color: #fff;
 }
 
@@ -745,6 +793,11 @@ h2 {
 
   .letter ~ .action {
     padding-left: 0.9rem;
+  }
+
+  .language {
+    justify-content: space-between;
+    padding-inline: 0.9rem;
   }
 
   .head {

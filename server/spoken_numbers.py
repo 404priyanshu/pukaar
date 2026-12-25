@@ -85,7 +85,7 @@ EVERYDAY_LETTERS = {"G", "K", "A", "E"}
 
 _REPEATS = {"डबल": 2, "double": 2, "ट्रिपल": 3, "triple": 3}
 
-_D = r"[0-9०-९]"
+_D = r"[0-9]"
 # Clock times, such as "4:30-5:00" or "10-11 बजे". They are never part of a complaint number.
 _CLOCK_TIME = re.compile(
     rf"(?<!{_D}){_D}{{1,2}}:{_D}{{2}}(?!{_D})"
@@ -112,13 +112,14 @@ def _word_table() -> dict[str, str]:
 
 
 NUMBER_WORDS = _word_table()
-_TOKEN = re.compile(r"[0-9०-९]+|[a-z]+|[\u0900-\u0963\u0970-\u097f]+|[।.?!]")
+# Words in the other Indian scripts are only breaks between numbers.
+_TOKEN = re.compile(r"[0-9]+|[a-z]+|[\u0900-\u0963\u0970-\u097f]+|[\u0980-\u0d7f]+|[।.?!]")
 
 # Here "एक" means "a" or "once", not the digit 1.
 _NOT_A_DIGIT = re.compile(r"\b(एक|ek) (बार|मिनट|सेकंड|और|baar|bar|minute|min|second|aur)(?!\w)")
 
 
-def _to_ascii_digits(text: str) -> str:
+def to_ascii_digits(text: str) -> str:
     return "".join(str(unicodedata.digit(c)) if c.isdigit() else c for c in text)
 
 
@@ -129,13 +130,14 @@ def spoken_stream(text: str) -> str:
     """
     out: list[str] = []
     repeat = 1
-    text = _CLOCK_TIME.sub(".", _NOT_A_DIGIT.sub(".", simplify(text)))
+    text = to_ascii_digits(simplify(text))
+    text = _CLOCK_TIME.sub(".", _NOT_A_DIGIT.sub(".", text))
     for token in _TOKEN.findall(text):
         if token in _REPEATS:
             repeat = _REPEATS[token]
             continue
         if token[0].isdigit():
-            value = _to_ascii_digits(token)
+            value = token
         elif token in NUMBER_WORDS:
             value = NUMBER_WORDS[token]
         elif token.isascii() and token.isalpha() and len(token) <= 4 and token not in _COMMON_ROMAN:
@@ -159,7 +161,7 @@ _COMMON_ROMAN = set(
 
 def clean_number(number: str) -> str:
     """Drop spaces and punctuation from a written complaint number."""
-    return re.sub(r"[^0-9A-Z]", "", _to_ascii_digits(number).upper())
+    return re.sub(r"[^0-9A-Z]", "", to_ascii_digits(number).upper())
 
 
 def contains_number(text: str, number: str) -> bool:

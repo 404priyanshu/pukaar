@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = "==3.12.*"
 dependencies = [
     "fastapi>=0.168.4",
+    "httpx>=0.29.0",
     "loguru>=0.7.3",
     "openai>=3.76.1",
     "pipecat-ai[runner,sarvam,webrtc]>=1.18",
@@ -13,7 +14,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx>=0.29.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.8",
