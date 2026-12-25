@@ -7,19 +7,22 @@ export type Brief = {
 
 export type CallStatus = "waiting" | "in_call" | "writing_result" | "finished";
 
+export type Turn = { speaker: "agent" | "operator"; text: string };
+
 export type Result = {
   status: "Done" | "Needs you";
   reasons: string[];
   complaint_number: string | null;
   follow_up_date: string | null;
   summary: string;
-  transcript: { speaker: "agent" | "operator"; text: string }[];
+  transcript: Turn[];
 };
 
 export type CallState = {
   status: CallStatus;
   link_expired: boolean;
   brief: Brief;
+  transcript: Turn[];
   result: Result | null;
 };
 

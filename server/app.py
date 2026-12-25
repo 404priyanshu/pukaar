@@ -25,7 +25,7 @@ from calls import Call, finish_call
 from config import load_settings
 from language_model import BriefDraft, LanguageModel
 from logs import set_up_logs
-from result import ResultCard
+from result import ResultCard, Turn
 from voice import pick_voice
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
@@ -80,6 +80,7 @@ class CallState(BaseModel):
     status: str
     link_expired: bool
     brief: CallBrief
+    transcript: list[Turn]
     result: ResultCard | None
 
 
@@ -121,7 +122,11 @@ async def create_call(brief: CallBrief, request: Request) -> NewCall:
 @app.get("/api/calls/{call_id}", dependencies=[Passcode])
 async def get_call(call: FoundCall) -> CallState:
     return CallState(
-        status=call.status, link_expired=call.link_expired, brief=call.brief, result=call.result
+        status=call.status,
+        link_expired=call.link_expired,
+        brief=call.brief,
+        transcript=call.transcript,
+        result=call.result,
     )
 
 
