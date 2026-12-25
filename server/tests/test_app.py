@@ -61,6 +61,9 @@ class FakeWebRTC:
         await start(None)
         return {"sdp": "answer", "type": "answer", "pc_id": "1"}
 
+    def update_ice_servers(self, servers):
+        self.servers = servers
+
     async def close(self):
         pass
 
@@ -78,6 +81,8 @@ def client(monkeypatch):
     monkeypatch.setenv("APP_PASSCODE", PASSCODE["X-Passcode"])
     monkeypatch.setenv("SARVAM_TTS_MODEL", "")
     monkeypatch.setenv("SARVAM_TTS_VOICE", "")
+    for name in ("PUBLIC_CALLS_PER_DAY", "USAGE_FILE", "TURN_KEY_ID", "TURN_KEY_API_TOKEN"):
+        monkeypatch.setenv(name, "")
     monkeypatch.setattr(server, "run_call", fake_run_call)
     monkeypatch.setattr(server, "SmallWebRTCTransport", lambda *args: None)
     with TestClient(server.app) as client:
@@ -110,7 +115,6 @@ def wait_for_result(client, call_id) -> dict:
         ("POST", "/api/briefs", {"text": "bijli nahi aa rahi hai"}),
         ("POST", "/api/briefs/hindi", {"brief": SAMPLE_BRIEF.model_dump(), "language": "ta-IN"}),
         ("POST", "/api/calls", {"brief": SAMPLE_BRIEF.model_dump()}),
-        ("GET", "/api/calls/anything", None),
     ],
 )
 def test_passcode_is_required(client, monkeypatch, headers, method, path, body):
@@ -122,10 +126,21 @@ def test_passcode_is_required(client, monkeypatch, headers, method, path, body):
     assert server.app.state.calls == {}
 
 
+@pytest.mark.parametrize("headers", [{}, {"X-Passcode": ""}, {"X-Passcode": "wrong"}])
+def test_a_call_cannot_be_read_without_the_passcode_or_its_key(client, monkeypatch, headers):
+    async def no_wait(seconds):
+        pass
+
+    call_id = new_call(client)
+    monkeypatch.setattr(server.asyncio, "sleep", no_wait)
+    assert client.get(f"/api/calls/{call_id}", headers=headers).status_code == 401
+
+
 def test_passcode_may_have_any_character(client):
     server.app.state.settings = replace(server.app.state.settings, passcode="पुकार 100%")
     headers = {"X-Passcode": quote("पुकार 100%")}
-    assert client.get("/api/calls/nope", headers=headers).status_code == 404
+    body = {"brief": SAMPLE_BRIEF.model_dump()}
+    assert client.post("/api/calls", json=body, headers=headers).status_code == 200
 
 
 def test_a_full_call_gives_a_result_card(client):

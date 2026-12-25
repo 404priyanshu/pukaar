@@ -1,4 +1,4 @@
-import { sendOffer } from "./api";
+import { getRelay, sendOffer } from "./api";
 
 export type VoiceCall = { hangUp: () => void };
 
@@ -42,6 +42,7 @@ export async function joinCall(
   };
 
   try {
+    connection.setConfiguration({ iceServers: await getRelay(id) });
     connection.addTrack(microphone.getAudioTracks()[0], microphone);
     connection.addEventListener("track", (event) => {
       speaker.srcObject = new MediaStream([event.track]);

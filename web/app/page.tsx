@@ -1,13 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import {
+  type Access,
   type Brief,
   type HindiBrief,
   createCall,
+  getAccess,
   messageOf,
   readComplaint,
+  saveCallKey,
   savePasscode,
   writeInHindi,
 } from "@/lib/api";
@@ -25,11 +28,21 @@ export default function Home() {
   const router = useRouter();
   const [language, setLanguage] = useState(HINDI);
   const [complaint, setComplaint] = useState("");
+  const [access, setAccess] = useState<Access | null>(null);
   const [passcode, setPasscode] = useState("");
+  const [hasPasscode, setHasPasscode] = useState(false);
   const [brief, setBrief] = useState<Brief | null>(null);
   const [hindi, setHindi] = useState<HindiBrief | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    // Without an answer, the page asks for the passcode as usual.
+    getAccess().then(setAccess, () => setAccess({ is_public: false, calls_left: 0 }));
+  }, []);
+  const isOpen = !!access?.is_public && access.calls_left > 0;
+  const usedUp = !!access?.is_public && access.calls_left === 0;
+  const askPasscode = hasPasscode || (access !== null && !isOpen);
 
   const example = LANGUAGES.find(({ code }) => code === language)!.example;
   const lang = language === HINDI ? undefined : webCode(language);
@@ -72,8 +85,9 @@ export default function Home() {
         setBusy(false);
         return;
       }
-      const { id } = await createCall(brief, language, hindi?.spoken ?? null, passcode);
-      savePasscode(passcode);
+      const { id, key } = await createCall(brief, language, hindi?.spoken ?? null, passcode);
+      saveCallKey(id, key);
+      if (passcode) savePasscode(passcode);
       router.push(`/calls/${id}`);
     });
   }
@@ -111,19 +125,28 @@ export default function Home() {
               </button>
             )}
           </label>
+          {usedUp && (
+            <p>All of today&apos;s public calls are used. Please try again tomorrow.</p>
+          )}
           {error && <p role="alert">{error}</p>}
           <div className="action">
-            <label className="passcode">
-              Passcode
-              <input
-                required
-                type="password"
-                autoComplete="off"
-                value={passcode}
-                onChange={(event) => setPasscode(event.target.value)}
-              />
-            </label>
-            <button disabled={busy}>
+            {askPasscode ? (
+              <label className="passcode">
+                Passcode
+                <input
+                  required
+                  type="password"
+                  autoComplete="off"
+                  value={passcode}
+                  onChange={(event) => setPasscode(event.target.value)}
+                />
+              </label>
+            ) : (
+              <button type="button" className="quiet" onClick={() => setHasPasscode(true)}>
+                I have a passcode
+              </button>
+            )}
+            <button disabled={busy || access === null}>
               {busy ? "Reading your complaint…" : "Write the call brief"}
             </button>
           </div>

@@ -9,6 +9,8 @@ def fake_env(monkeypatch):
     monkeypatch.setenv("APP_PASSCODE", "test-passcode")
     monkeypatch.delenv("SARVAM_TTS_MODEL", raising=False)
     monkeypatch.delenv("SARVAM_TTS_VOICE", raising=False)
+    for name in ("PUBLIC_CALLS_PER_DAY", "USAGE_FILE", "TURN_KEY_ID", "TURN_KEY_API_TOKEN"):
+        monkeypatch.delenv(name, raising=False)
 
 
 def test_call_limit_is_three_minutes():
@@ -41,4 +43,27 @@ def test_missing_api_key_is_a_clear_error(monkeypatch):
 def test_missing_or_short_passcode_is_a_clear_error(monkeypatch, value):
     monkeypatch.setenv("APP_PASSCODE", value)
     with pytest.raises(RuntimeError, match="APP_PASSCODE"):
+        load_settings()
+
+
+def test_public_calls_are_off_unless_set(monkeypatch):
+    assert load_settings().public_calls_per_day == 0
+    monkeypatch.setenv("PUBLIC_CALLS_PER_DAY", "15")
+    with pytest.raises(RuntimeError, match="USAGE_FILE"):
+        load_settings()
+    monkeypatch.setenv("USAGE_FILE", "/data/usage.json")
+    assert load_settings().public_calls_per_day == 15
+
+
+@pytest.mark.parametrize("value", ["-1", "many", "1.5", "²"])
+def test_a_wrong_number_of_public_calls_is_a_clear_error(monkeypatch, value):
+    monkeypatch.setenv("PUBLIC_CALLS_PER_DAY", value)
+    with pytest.raises(RuntimeError, match="PUBLIC_CALLS_PER_DAY"):
+        load_settings()
+
+
+@pytest.mark.parametrize("name", ["TURN_KEY_ID", "TURN_KEY_API_TOKEN"])
+def test_half_a_relay_key_is_a_clear_error(monkeypatch, name):
+    monkeypatch.setenv(name, "something")
+    with pytest.raises(RuntimeError, match="TURN_KEY_ID"):
         load_settings()

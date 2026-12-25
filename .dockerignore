@@ -1,0 +1,11 @@
+# Only what the image needs. Secrets come from the host, never from a file in the image.
+*
+!web
+!server
+!start.sh
+**/.env*
+**/node_modules
+**/.next
+**/.venv
+**/__pycache__
+**/tests

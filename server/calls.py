@@ -1,4 +1,4 @@
-"""Calls and their results, kept in memory while the server runs."""
+"""Calls and their results, kept in memory for a day or until the server stops."""
 
 import asyncio
 import secrets
@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 from loguru import logger
 
 from brief import CallBrief
-from config import DEFAULT_VOICE, OPERATOR_LINK_MINUTES, Voice
+from config import CALL_KEPT_HOURS, DEFAULT_VOICE, OPERATOR_LINK_MINUTES, Voice
 from languages import (
     HINDI,
     Translate,
@@ -20,6 +20,7 @@ from languages import (
     translate_result,
 )
 from live_number import NumberCheck, follow_number
+from relay import RelayServer
 from result import Draft, ResultCard, Turn, build_result
 
 INDIA = ZoneInfo("Asia/Kolkata")
@@ -38,7 +39,13 @@ class Call:
     # The same brief in Hindi, for the agent. Only set if the user wrote in another language.
     spoken: CallBrief | None = None
     language: str = HINDI
+    # Who set it up without the passcode. None means that the passcode was used.
+    visitor: str | None = field(default=None, repr=False)
+    counted: bool = False
     id: str = field(default_factory=lambda: secrets.token_urlsafe(16))
+    # The operator knows the id. Only the person who set up the call gets the key.
+    key: str = field(default_factory=lambda: secrets.token_urlsafe(16), repr=False)
+    relay: list[RelayServer] | None = field(default=None, repr=False)
     created: datetime = field(default_factory=now_in_india)
     status: Status = "waiting"
     answered: datetime | None = None
@@ -71,6 +78,13 @@ class Call:
     def link_expired(self) -> bool:
         age = now_in_india() - self.created
         return self.status == "waiting" and age > timedelta(minutes=OPERATOR_LINK_MINUTES)
+
+
+def drop_old_calls(calls: dict[str, Call]) -> None:
+    oldest = now_in_india() - timedelta(hours=CALL_KEPT_HOURS)
+    for call in list(calls.values()):
+        if call.created < oldest:
+            del calls[call.id]
 
 
 async def finish_call(

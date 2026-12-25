@@ -111,3 +111,26 @@ short written sentences of the result card, so it translates the card.
 The number and date checks always use the Hindi words of the call. If a translated line has
 a number that nobody said, the page shows only the Hindi. If translation stops working, the
 call goes on without it.
+
+## 2026-12-25: A live link needs a daily limit
+
+Anyone can try the live link without a passcode, so strangers could use up the Sarvam
+credits. There is a limit for each day, for each visitor and for calls at the same time. A
+call counts when the operator joins, because only then does it cost anything. A waiting call
+holds its place. The count is saved in a file, because a host can restart the server at any
+time. The file has only times, not who called. The limit for each visitor uses an address
+that can be faked, so the limit for everyone is the one that protects the credits.
+
+## 2026-12-25: Each call has its own key
+
+The operator link has the call's id. Without a passcode, the operator could have used that
+id to open the caller's page. Now only the browser that set up the call gets the key to it.
+Calls are deleted after a day.
+
+## 2026-12-25: One image, and a relay for the audio
+
+The web page and the server run in one Docker image, so there is one link and one place for
+the secrets. Most hosts only let web traffic in, and WebRTC audio cannot get through. So
+both sides connect out to Cloudflare's TURN relay, and the server uses the normal HTTPS
+port. On one computer there is no relay, and audio still goes straight across. We chose this
+over sending audio through a WebSocket, because the tested voice code stays the same.

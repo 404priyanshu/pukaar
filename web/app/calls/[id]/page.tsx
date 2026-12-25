@@ -66,6 +66,7 @@ export default function CallPage() {
     };
     return (
       <Hero title="Enter the passcode to see this call">
+        <p>Did you set up this call? Open it in the same tab, and you do not need a passcode.</p>
         <form onSubmit={unlock} className="unlock">
           <label className="passcode">
             Passcode
@@ -86,7 +87,7 @@ export default function CallPage() {
   if (error?.status === 404) {
     return (
       <Hero title="This call was not found">
-        <p>Calls are kept only while the server is running.</p>
+        <p>Calls are deleted after a day, or when the server restarts.</p>
         <Link href="/">Start again</Link>
       </Hero>
     );
