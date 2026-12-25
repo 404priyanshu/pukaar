@@ -2,7 +2,7 @@
 
 import asyncio
 import secrets
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Annotated, Literal, Self
 from urllib.parse import unquote
@@ -294,13 +294,14 @@ async def call_phone(call: OwnCall, wanted: PhoneRequest, request: Request) -> N
     if number is None:
         raise HTTPException(403, "Pukaar is not allowed to call this contact")
     check_can_join(call, request)
-    state.limits.count_phone_call(state.calls.values())
+    state.limits.check_phone_call(state.calls.values())
     call.start_ringing(wanted.contact)
     try:
         await dial(state.settings.phone, state.web, number, phone_path(call))
     except PhoneError as error:
         call.stop_ringing(str(error))
         raise HTTPException(502, str(error)) from error
+    state.limits.count_phone_call()
 
 
 # Only the phone service knows these addresses. The key in them is new for each call.
@@ -338,11 +339,12 @@ async def phone_audio(socket: WebSocket, call_id: str, key: str) -> None:
     if call.status != "ringing":
         await socket.close()
         return
+    # Taken before the first wait, so that a second connection cannot join the same call.
     call.status = "in_call"
     call.answered = now_in_india()
-    await socket.accept()
     state = socket.app.state
     try:
+        await socket.accept()
         async with asyncio.timeout(10):
             transport = await open_audio(socket, line, state.web)
     except Exception as error:
@@ -350,7 +352,8 @@ async def phone_audio(socket: WebSocket, call_id: str, key: str) -> None:
         call.status = "ringing"
         call.answered = None
         call.stop_ringing("The phone was answered, but the sound did not connect.")
-        await socket.close()
+        with suppress(Exception):
+            await socket.close()
         return
     await talk(state, call, transport)
 

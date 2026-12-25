@@ -140,6 +140,15 @@ def test_a_refused_call_can_be_tried_again(client, service, status, text, messag
     assert state_of(client, call_id)["status"] == "waiting"
 
 
+def test_refused_calls_do_not_use_up_the_day(client, service):  # noqa: F811
+    call_id = new_call(client)
+    service.status = 402
+    for _ in range(PHONE_CALLS_PER_DAY + 1):
+        assert call_phone(client, call_id).status_code == 502
+    service.status = 200
+    assert call_phone(client, call_id).status_code == 200
+
+
 def test_an_unanswered_phone_can_be_called_again(client, service):  # noqa: F811
     call_id = new_call(client)
     call_phone(client, call_id)
@@ -186,6 +195,19 @@ def test_broken_audio_puts_the_call_back(client, service):  # noqa: F811
     state = state_of(client, call_id)
     assert state["status"] == "waiting"
     assert "sound did not connect" in state["phone_problem"]
+
+
+def test_a_connection_that_fails_at_once_puts_the_call_back(client, service, monkeypatch):  # noqa: F811
+    async def fail(self, *args, **kwargs):
+        raise RuntimeError("The phone service is gone")
+
+    call_id = new_call(client)
+    call_phone(client, call_id)
+    audio = path_of(service).replace("/answer", "/audio")
+    monkeypatch.setattr(server.WebSocket, "accept", fail)
+    with pytest.raises(WebSocketDisconnect), client.websocket_connect(audio):
+        pass
+    assert state_of(client, call_id)["status"] == "waiting"
 
 
 def test_a_wrong_key_reaches_nothing(client, service):  # noqa: F811

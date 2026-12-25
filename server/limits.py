@@ -96,12 +96,14 @@ class PublicLimits:
         self._visitors.add(f"calls {call.visitor}")
         self._everyone.add("calls")
 
-    def count_phone_call(self, calls: Iterable[Call]) -> None:
+    def check_phone_call(self, calls: Iterable[Call]) -> None:
         """Real phone calls cost money, so they have a limit even with the passcode."""
         if any(call.contact and call.status in ("ringing", "in_call") for call in calls):
             raise LimitReached("Another phone call is still running. Please wait for it to end.")
         if self._everyone.count("phone calls") >= PHONE_CALLS_PER_DAY:
             raise LimitReached("All of today's phone calls are used. Please try again tomorrow.")
+
+    def count_phone_call(self) -> None:
         self._everyone.add("phone calls")
 
     def count_brief(self, visitor: str) -> None:
