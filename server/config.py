@@ -22,6 +22,8 @@ GREETING_DELAY_SECONDS = 1
 REPLY_LIMIT_SECONDS = 8
 # Time to say sorry before a broken call is closed.
 GOODBYE_SECONDS = 8
+# After its own goodbye, Pukaar waits this long for a last word, then hangs up.
+HANG_UP_SECONDS = 2
 # 1.0 is the normal speed. In test calls, 1.0 felt too fast and 0.88 too slow.
 SPEAKING_PACE = 0.96
 OPERATOR_LINK_MINUTES = 30
