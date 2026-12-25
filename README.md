@@ -22,7 +22,8 @@ flowchart LR
 1. You write a complaint in Hinglish. Pukaar turns it into a short call brief,
    and you check it.
 2. You send the operator link to a friend. It works for one call.
-3. The agent talks to your friend in Hindi. Each call ends after 3 minutes.
+3. The agent talks to your friend in Hindi. Each line appears on your page after
+   it is spoken. Each call ends after 3 minutes.
 4. You get a card with the complaint number, follow-up date, summary and
    transcript.
 
