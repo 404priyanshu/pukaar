@@ -24,10 +24,34 @@ class FakeModel:
             raise RuntimeError("model is down")
         return BriefDraft(problem=complaint)
 
+    no_translation = False
+
+    async def translate(self, text, source, target):
+        if self.no_translation:
+            raise RuntimeError("translation is down")
+        return f"{target}, {text}"
+
+    async def write_in_hindi(self, brief, language):
+        if self.fail:
+            raise RuntimeError("model is down")
+        return SAMPLE_BRIEF
+
     async def read_call(self, turns):
         if self.fail:
             raise RuntimeError("model is down")
         return Draft(complaint_number="4572", follow_up_quote="24 घंटे", summary="Ho gaya.")
+
+
+class FakeMayura:
+    fail = False
+
+    async def translate(self, text, source, target):
+        if self.fail:
+            raise RuntimeError("translation is down")
+        return f"{target}: {text}"
+
+    async def close(self):
+        pass
 
 
 class FakeWebRTC:
@@ -58,12 +82,14 @@ def client(monkeypatch):
     monkeypatch.setattr(server, "SmallWebRTCTransport", lambda *args: None)
     with TestClient(server.app) as client:
         server.app.state.model = FakeModel()
+        server.app.state.mayura = FakeMayura()
         server.app.state.webrtc = FakeWebRTC()
         yield client
 
 
-def new_call(client) -> str:
-    response = client.post("/api/calls", json=SAMPLE_BRIEF.model_dump(), headers=PASSCODE)
+def new_call(client, **details) -> str:
+    body = {"brief": SAMPLE_BRIEF.model_dump(), **details}
+    response = client.post("/api/calls", json=body, headers=PASSCODE)
     assert response.status_code == 200
     return response.json()["id"]
 
@@ -82,7 +108,8 @@ def wait_for_result(client, call_id) -> dict:
     ("method", "path", "body"),
     [
         ("POST", "/api/briefs", {"text": "bijli nahi aa rahi hai"}),
-        ("POST", "/api/calls", SAMPLE_BRIEF.model_dump()),
+        ("POST", "/api/briefs/hindi", {"brief": SAMPLE_BRIEF.model_dump(), "language": "ta-IN"}),
+        ("POST", "/api/calls", {"brief": SAMPLE_BRIEF.model_dump()}),
         ("GET", "/api/calls/anything", None),
     ],
 )
@@ -116,7 +143,7 @@ def test_lines_can_be_read_during_the_call(client):
     call.status = "in_call"
     call.transcript.append(Turn(speaker="agent", text="नमस्ते"))
     state = client.get(f"/api/calls/{call_id}", headers=PASSCODE).json()
-    assert state["transcript"] == [{"speaker": "agent", "text": "नमस्ते"}]
+    assert state["transcript"] == [{"speaker": "agent", "text": "नमस्ते", "translation": None}]
     assert state["result"] is None
 
 
@@ -214,3 +241,90 @@ def test_a_call_that_breaks_says_so(client, monkeypatch):
     assert result["status"] == "Needs you"
     assert result["reasons"][0] == "A technical problem cut the call short."
     assert client.get(f"/api/calls/{call_id}/operator").json()["cut_short"] is True
+
+
+TAMIL_BRIEF = {
+    "caller_name": "அமித் வர்மா",
+    "address": "பிளாட் 12, சூர்யா அபார்ட்மெண்ட், நேரு நகர்",
+    "consumer_number": SAMPLE_BRIEF.consumer_number,
+    "problem": "நேற்று இரவு 8 மணி முதல் வீட்டில் மின்சாரம் இல்லை.",
+}
+
+
+def tamil_call(client) -> str:
+    return new_call(client, brief=TAMIL_BRIEF, language="ta-IN", spoken=SAMPLE_BRIEF.model_dump())
+
+
+def test_user_can_check_the_hindi_in_their_own_language(client):
+    body = {"brief": TAMIL_BRIEF, "language": "ta-IN"}
+    reply = client.post("/api/briefs/hindi", json=body, headers=PASSCODE).json()
+    assert reply["spoken"] == SAMPLE_BRIEF.model_dump()
+    assert reply["check"]["problem"] == f"ta-IN, {SAMPLE_BRIEF.problem}"
+    server.app.state.model.fail = True
+    assert client.post("/api/briefs/hindi", json=body, headers=PASSCODE).status_code == 502
+
+
+def test_agent_gets_the_hindi_brief_and_the_page_gets_the_original(client, monkeypatch):
+    used = []
+
+    async def note_brief(transport, settings, voice, brief, transcript, on_problem):
+        used.append(brief)
+
+    monkeypatch.setattr(server, "run_call", note_brief)
+    call_id = tamil_call(client)
+    client.post(f"/api/calls/{call_id}/offer", json={"sdp": "offer"})
+    wait_for_result(client, call_id)
+    assert used == [SAMPLE_BRIEF]
+    state = client.get(f"/api/calls/{call_id}", headers=PASSCODE).json()
+    assert (state["language"], state["brief"]) == ("ta-IN", TAMIL_BRIEF)
+
+
+def test_result_and_lines_come_back_in_the_users_language(client):
+    call_id = tamil_call(client)
+    client.post(f"/api/calls/{call_id}/offer", json={"sdp": "offer"})
+    result = wait_for_result(client, call_id)
+    assert (result["status"], result["complaint_number"]) == ("Done", "4572")
+    assert result["summary"] == "ta-IN: Ho gaya."
+    assert [turn["translation"] for turn in result["transcript"]] == [
+        f"ta-IN, {turn['text']}" for turn in result["transcript"]
+    ]
+
+
+def test_a_call_still_works_when_translation_is_down(client):
+    server.app.state.mayura.fail = True
+    server.app.state.model.no_translation = True
+    call_id = tamil_call(client)
+    client.post(f"/api/calls/{call_id}/offer", json={"sdp": "offer"})
+    result = wait_for_result(client, call_id)
+    assert (result["complaint_number"], result["summary"]) == ("4572", "Ho gaya.")
+    assert {turn["translation"] for turn in result["transcript"]} == {None}
+
+
+@pytest.mark.parametrize(
+    "details",
+    [
+        {"language": "ta-IN"},
+        {"spoken": SAMPLE_BRIEF.model_dump()},
+        {"language": "xx-IN", "spoken": SAMPLE_BRIEF.model_dump()},
+        {
+            "language": "ta-IN",
+            "spoken": {**SAMPLE_BRIEF.model_dump(), "consumer_number": "1111111111"},
+        },
+    ],
+)
+def test_a_call_needs_a_matching_hindi_brief(client, details):
+    body = {"brief": SAMPLE_BRIEF.model_dump(), **details}
+    assert client.post("/api/calls", json=body, headers=PASSCODE).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "complaint",
+    [
+        "இரவு 8 மணி முதல் மின்சாரம் இல்லை. எண் 4021778536",
+        "রাত ৮টা থেকে বিদ্যুৎ নেই। নম্বর ৪০২১৭৭৮৫৩৬",
+        "ਨੰਬਰ 4021778536 ਹੈ, ਫਲੈਟ 12",
+    ],
+)
+def test_consumer_number_is_found_in_other_scripts(complaint):
+    draft = BriefDraft(consumer_number="4021778536")
+    assert keep_only_written_number(complaint, draft).consumer_number == "4021778536"

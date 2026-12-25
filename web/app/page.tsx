@@ -2,13 +2,17 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
-import { type Brief, createCall, messageOf, readComplaint, savePasscode } from "@/lib/api";
+import {
+  type Brief,
+  type HindiBrief,
+  createCall,
+  messageOf,
+  readComplaint,
+  savePasscode,
+  writeInHindi,
+} from "@/lib/api";
+import { HINDI, LANGUAGES, webCode } from "@/lib/languages";
 import { Hero } from "./sheet";
-
-const EXAMPLE =
-  "Kal raat 8 baje se ghar mein bijli nahi hai, pados mein aa rahi hai. " +
-  "Mera naam Amit Verma hai, consumer number 4021778536, " +
-  "address Flat 12, Surya Apartment, Nehru Nagar.";
 
 const FIELDS: { name: keyof Brief; label: string; long?: boolean }[] = [
   { name: "caller_name", label: "Name" },
@@ -19,11 +23,21 @@ const FIELDS: { name: keyof Brief; label: string; long?: boolean }[] = [
 
 export default function Home() {
   const router = useRouter();
+  const [language, setLanguage] = useState(HINDI);
   const [complaint, setComplaint] = useState("");
   const [passcode, setPasscode] = useState("");
   const [brief, setBrief] = useState<Brief | null>(null);
+  const [hindi, setHindi] = useState<HindiBrief | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  const example = LANGUAGES.find(({ code }) => code === language)!.example;
+  const lang = language === HINDI ? undefined : webCode(language);
+
+  function pickLanguage(code: string) {
+    setLanguage(code);
+    if (complaint === example) setComplaint("");
+  }
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -44,11 +58,21 @@ export default function Home() {
     });
   }
 
+  function goBack() {
+    setBrief(null);
+    setHindi(null);
+  }
+
   function startCall(event: FormEvent) {
     event.preventDefault();
     if (!brief) return;
     void run(async () => {
-      const { id } = await createCall(brief, passcode);
+      if (language !== HINDI && !hindi) {
+        setHindi(await writeInHindi(brief, language, passcode));
+        setBusy(false);
+        return;
+      }
+      const { id } = await createCall(brief, language, hindi?.spoken ?? null, passcode);
       savePasscode(passcode);
       router.push(`/calls/${id}`);
     });
@@ -57,8 +81,18 @@ export default function Home() {
   if (!brief) {
     return (
       <Hero title="Which call have you been putting off?">
-        <p>Write it the way you would text a friend. Pukaar makes the call in Hindi.</p>
+        <p>Write it in your language, like a text to a friend. Pukaar makes the call in Hindi.</p>
         <form onSubmit={writeBrief} className="frame">
+          <label className="language">
+            Your language
+            <select value={language} onChange={(event) => pickLanguage(event.target.value)}>
+              {LANGUAGES.map(({ code, name }) => (
+                <option key={code} value={code} lang={webCode(code)}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="field letter">
             <span className="sr-only">Your complaint</span>
             <textarea
@@ -66,12 +100,13 @@ export default function Home() {
               minLength={10}
               maxLength={2000}
               rows={5}
+              lang={lang}
               value={complaint}
-              placeholder={EXAMPLE}
+              placeholder={example}
               onChange={(event) => setComplaint(event.target.value)}
             />
             {!complaint && (
-              <button type="button" className="link" onClick={() => setComplaint(EXAMPLE)}>
+              <button type="button" className="link" onClick={() => setComplaint(example)}>
                 Use this made-up example
               </button>
             )}
@@ -97,6 +132,12 @@ export default function Home() {
     );
   }
 
+  const step =
+    language === HINDI
+      ? { ready: "Set up the call", busy: "Setting up…" }
+      : hindi
+        ? { ready: "Yes, set up the call", busy: "Setting up…" }
+        : { ready: "Check it in Hindi", busy: "Putting it in Hindi…" };
   const missing = FIELDS.filter(({ name }) => !brief[name].trim());
   return (
     <Hero title="Check the call brief">
@@ -106,9 +147,12 @@ export default function Home() {
           {FIELDS.map(({ name, label, long }) => {
             const field = {
               required: true,
+              lang,
               value: brief[name],
-              onChange: (event: { target: { value: string } }) =>
-                setBrief({ ...brief, [name]: event.target.value }),
+              onChange: (event: { target: { value: string } }) => {
+                setBrief({ ...brief, [name]: event.target.value });
+                setHindi(null);
+              },
             };
             return (
               <label key={name} className="field">
@@ -134,6 +178,21 @@ export default function Home() {
             );
           })}
         </div>
+        <div aria-live="polite">
+          {hindi && (
+            <div className="spoken">
+              <h2>Pukaar will tell the operator this</h2>
+              <p lang={lang}>{hindi.check.problem}</p>
+              <p lang={lang}>
+                {hindi.check.caller_name}, {hindi.check.address}
+              </p>
+              <p className="hindi" lang="hi">
+                {hindi.spoken.problem} {hindi.spoken.caller_name}, {hindi.spoken.address}
+              </p>
+              <p>Not right? Change the words above and check again.</p>
+            </div>
+          )}
+        </div>
         {missing.length > 0 && (
           <p className="red">
             Please fill in: {missing.map(({ label }) => label.toLowerCase()).join(", ")}.
@@ -141,10 +200,12 @@ export default function Home() {
         )}
         {error && <p role="alert">{error}</p>}
         <div className="action">
-          <button type="button" className="quiet" disabled={busy} onClick={() => setBrief(null)}>
+          <button type="button" className="quiet" disabled={busy} onClick={goBack}>
             Back
           </button>
-          <button disabled={busy}>{busy ? "Setting up…" : "Set up the call"}</button>
+          <button disabled={busy}>
+            {busy ? step.busy : step.ready}
+          </button>
         </div>
       </form>
     </Hero>

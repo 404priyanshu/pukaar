@@ -76,20 +76,20 @@ export function Field({ label, children }: { label: string; children: React.Reac
   );
 }
 
-export function FilledBrief({ brief }: { brief: Brief }) {
+export function FilledBrief({ brief, lang }: { brief: Brief; lang?: string }) {
   return (
     <div className="side">
       <Field label="Name">
-        <p>{brief.caller_name}</p>
+        <p lang={lang}>{brief.caller_name}</p>
       </Field>
       <Field label="Address">
-        <p>{brief.address}</p>
+        <p lang={lang}>{brief.address}</p>
       </Field>
       <Field label="Consumer number">
         <p className="digits">{brief.consumer_number}</p>
       </Field>
       <Field label="Problem">
-        <p>{brief.problem}</p>
+        <p lang={lang}>{brief.problem}</p>
       </Field>
     </div>
   );

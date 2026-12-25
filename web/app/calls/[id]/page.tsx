@@ -13,6 +13,7 @@ import {
   savePasscode,
   savedPasscode,
 } from "@/lib/api";
+import { HINDI, webCode } from "@/lib/languages";
 import { Field, FilledBrief, Hero, NumberRow, Sheet } from "../../sheet";
 
 const STATUS_TEXT = {
@@ -107,6 +108,7 @@ export default function CallPage() {
   }
 
   const { status, result } = call;
+  const lang = call.language === HINDI ? undefined : webCode(call.language);
   const done = result?.status === "Done";
   const title = result ? (done ? "Complaint registered" : "Needs you") : STATUS_TEXT[status];
   return (
@@ -117,15 +119,15 @@ export default function CallPage() {
         seconds={status === "waiting" ? undefined : call.seconds}
       >
         <div className="body">
-          <FilledBrief brief={call.brief} />
+          <FilledBrief brief={call.brief} lang={lang} />
           {result ? (
-            <ResultPart result={result} />
+            <ResultPart result={result} lang={lang} />
           ) : status === "waiting" ? (
             <OperatorLink id={id} />
           ) : (
             <div className="part log" role="log" aria-label="Live transcript" tabIndex={0}>
               {call.transcript.length > 0 ? (
-                <Transcript turns={call.transcript} />
+                <Transcript turns={call.transcript} lang={lang} />
               ) : (
                 <p className="quiet-text">Waiting for the first words…</p>
               )}
@@ -164,23 +166,30 @@ function OperatorLink({ id }: { id: string }) {
   );
 }
 
-function Transcript({ turns }: { turns: Turn[] }) {
+function Transcript({ turns, lang }: { turns: Turn[]; lang?: string }) {
   return (
     <ol className="transcript">
       {turns.map((turn, index) => (
         <li key={index} className={turn.speaker}>
           <strong>{turn.speaker === "agent" ? "Pukaar" : "Operator"}</strong>
-          <span lang="hi">{turn.text}</span>
+          <span>
+            <span lang="hi">{turn.text}</span>
+            {turn.translation && (
+              <span className="translation" lang={lang}>
+                {turn.translation}
+              </span>
+            )}
+          </span>
         </li>
       ))}
     </ol>
   );
 }
 
-function ResultPart({ result }: { result: Result }) {
+function ResultPart({ result, lang }: { result: Result; lang?: string }) {
   const date =
     result.follow_up_date &&
-    new Date(`${result.follow_up_date}T00:00:00`).toLocaleDateString("en-IN", {
+    new Date(`${result.follow_up_date}T00:00:00`).toLocaleDateString(lang ?? "en-IN", {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -193,21 +202,23 @@ function ResultPart({ result }: { result: Result }) {
           <span className="label">Please check</span>
           <ul className="red">
             {result.reasons.map((reason) => (
-              <li key={reason}>{reason}</li>
+              <li key={reason} lang={lang}>
+                {reason}
+              </li>
             ))}
           </ul>
         </div>
       )}
       <Field label="Follow up on">
-        {date ? <p className="date">{date}</p> : <p className="red">Not clear</p>}
+        {date ? <p className="date" lang={lang}>{date}</p> : <p className="red">Not clear</p>}
       </Field>
       <Field label="Summary">
-        <p>{result.summary}</p>
+        <p lang={lang}>{result.summary}</p>
       </Field>
       <details>
         <summary>Read the full call</summary>
         {result.transcript.length === 0 && <p>Nobody spoke on this call.</p>}
-        <Transcript turns={result.transcript} />
+        <Transcript turns={result.transcript} lang={lang} />
       </details>
       <Link href="/">Make another call</Link>
     </div>

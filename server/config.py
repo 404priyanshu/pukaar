@@ -6,8 +6,10 @@ from dataclasses import dataclass, field
 STT_MODEL = "saaras:v4"
 LLM_MODEL = "sarvam-105b"
 DEFAULT_TTS_MODEL = "bulbul:v4-flash"
+TRANSLATE_MODEL = "mayura:v1"
 
 LLM_BASE_URL = "https://api.sarvam.ai/v2"
+TRANSLATE_URL = "https://api.sarvam.ai/translate"
 
 CALL_LIMIT_SECONDS = 180
 GREETING_DELAY_SECONDS = 1

@@ -91,3 +91,23 @@ The page shows the complaint number during the call, with one tick for each step
 operator said it, Pukaar read it back, the operator said yes. Code finds the number in the
 transcript, not the model. When it is not sure which number it heard, it shows nothing,
 because a wrong tick is worse than a late one. After the call, the result card decides.
+
+## 2026-12-25: The user checks the Hindi before the call
+
+A user who writes in Tamil may not read Hindi, so a wrong translation would go unnoticed.
+Before the call, the page shows what Pukaar will say, translated back from the Hindi alone.
+Changing a detail means checking it again. The numbers in the Hindi must match the numbers
+that the user wrote, or there is no call.
+
+## 2026-12-25: Two models translate
+
+We compared both on made-up complaints and call lines. Sarvam 105B kept the meaning of
+spoken lines and took about 0.3 seconds. Mayura took about 1.5 seconds and sometimes changed
+the meaning, for example "since 8 last night" became "since 2009". Mayura was right on the
+short written sentences of the result card, so it translates the card.
+
+## 2026-12-25: Translations are only for reading
+
+The number and date checks always use the Hindi words of the call. If a translated line has
+a number that nobody said, the page shows only the Hindi. If translation stops working, the
+call goes on without it.
