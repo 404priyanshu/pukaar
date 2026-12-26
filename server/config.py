@@ -57,7 +57,7 @@ OPERATOR_VOICE = "shubh_hi_customer"
 OPERATOR_SAMPLE_RATE = 16000
 AGENT_SAMPLE_RATE = 24000
 
-DEFAULT_VOICE = Voice(model=DEFAULT_TTS_MODEL, name="aparna_hi_customer")
+DEFAULT_VOICE = Voice(model=DEFAULT_TTS_MODEL, name="ritu_hi_customer_warm")
 
 
 @dataclass(frozen=True)
