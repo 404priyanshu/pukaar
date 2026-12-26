@@ -11,7 +11,7 @@ from brief import CallBrief
 from config import LLM_BASE_URL, LLM_MODEL, Settings
 from languages import HINDI, LANGUAGES, figures
 from result import Draft, Turn
-from spoken_numbers import clean_number, contains_number
+from spoken_numbers import clean_number, contains_number, contains_typed_number
 
 Reply = TypeVar("Reply", bound=BaseModel)
 
@@ -132,5 +132,7 @@ class LanguageModel:
 def keep_only_written_number(complaint: str, draft: BriefDraft) -> BriefDraft:
     """Drop the consumer number unless the user really wrote it."""
     number = clean_number(draft.consumer_number)
-    written = number.isdigit() and contains_number(complaint, number)
+    written = number.isdigit() and (
+        contains_typed_number(complaint, number) or contains_number(complaint, number)
+    )
     return draft.model_copy(update={"consumer_number": number if written else ""})
