@@ -188,7 +188,12 @@ function preparePhoneAudio() {
     const ctx = allowSound();
     recording ??= fetch("/demo/hinglish.mp3")
       .then((r) => r.arrayBuffer())
-      .then((bytes) => ctx.decodeAudioData(bytes));
+      .then((bytes) => ctx.decodeAudioData(bytes))
+      .catch((error) => {
+        // Forget the failure, so the next play can load the audio again.
+        recording = undefined;
+        throw error;
+      });
     return recording;
   } catch (error) {
     return Promise.reject(error);
