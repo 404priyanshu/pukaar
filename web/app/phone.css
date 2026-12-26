@@ -1,0 +1,847 @@
+.desk[data-phone="true"] {
+  margin: max(0px, calc(50svh - 426px)) auto 14px;
+}
+.desk[data-phone="true"] .sound-core {
+  display: none;
+}
+.desk[data-phone="true"] .channels {
+  margin: 0 auto 18px;
+}
+.desk[data-phone="true"] .privacy {
+  margin: 6px 0 0;
+}
+.walkthrough {
+  width: min(310px, 100%);
+  animation: device-in 0.48s var(--ease-out) backwards;
+}
+.handset {
+  height: clamp(480px, calc(100svh - 252px), 604px);
+  background: linear-gradient(
+    110deg,
+    #a7a59f,
+    #393835 14%,
+    #cecac6 38%,
+    #888681 50%,
+    #373633 79%,
+    #b1b0ab
+  );
+  box-shadow:
+    0 0 0 1px #3b3632,
+    0 3px 5px #27170d2b,
+    0 20px 38px -15px #36221645;
+  border-radius: 45px;
+  padding: 3px;
+  position: relative;
+  isolation: isolate;
+}
+.handset:before,
+.handset:after {
+  content: "";
+  position: absolute;
+  top: 24%;
+  left: -3px;
+  background: #827f7b;
+  width: 3px;
+  height: 33px;
+  border-radius: 2px;
+  box-shadow: 0 43px #827f7b;
+  z-index: -1;
+}
+.handset:after {
+  left: auto;
+  right: -3px;
+  top: 30%;
+  height: 58px;
+  box-shadow: none;
+}
+.phone-glass {
+  isolation: isolate;
+  border: 6px solid #101010;
+  border-radius: 42px;
+  overflow: hidden;
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  color: white;
+  background: #1d191c;
+  font-family: var(--sans), sans-serif;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+}
+.phone-glass:after {
+  content: "";
+  height: 4px;
+  width: 96px;
+  border-radius: 10px;
+  background: currentColor;
+  opacity: 0.83;
+  position: absolute;
+  bottom: 7px;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+}
+.phone-glass button:focus-visible {
+  outline-offset: 1px;
+  outline-color: #ef9a61;
+}
+.phone-status,
+.phone-status span,
+.call-status,
+.phone-actions,
+.phone-actions button span,
+.voice-bars,
+.demo-controls,
+.demo-controls button,
+.chat-actions,
+.chat-actions button,
+.chat-header,
+.chat-header > span:last-child,
+.chat-feed > small,
+.stamp,
+.typing,
+.phone-mark,
+.phone-alert > span:first-child,
+.send-bill span,
+.bill-viewer button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.phone-status {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  height: 39px;
+  justify-content: space-between;
+  padding: 0 19px 0 24px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.phone-status span {
+  gap: 4px;
+}
+.phone-status .island {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  top: 7px;
+  width: 86px;
+  height: 25px;
+  border-radius: 30px;
+  background: #070707;
+  color: #49dc82;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  transition: width 0.35s var(--ease-out);
+}
+.phone-status .island:not(:empty) {
+  width: 102px;
+}
+.island .voice-bars {
+  gap: 1px;
+  margin-left: 3px;
+  height: 15px;
+  overflow: hidden;
+}
+.island .voice-bars i {
+  width: 2px;
+  max-height: 14px;
+}
+.island .voice-bars i:nth-child(n + 8) {
+  display: none;
+}
+.call-screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: center;
+  padding: clamp(8px, calc(8svh - 49px), 30px) 18px clamp(30px, 5svh, 48px);
+}
+.call-screen:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 37% 24%, #b06448 0%, transparent 54%),
+    radial-gradient(ellipse at 85% 60%, #53343b, transparent 70%),
+    linear-gradient(160deg, #633731, #231e24 78%);
+  z-index: -1;
+  animation: phone-light 8s ease-in-out infinite alternate;
+}
+.call-screen[data-provider="true"]:before {
+  background:
+    radial-gradient(ellipse at 44% 19%, #43767a, transparent 66%), linear-gradient(#283446, #171d2a);
+}
+.call-contact {
+  animation: phone-open 350ms var(--ease-out);
+}
+.phone-mark {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  margin: auto;
+  position: relative;
+  color: white;
+  background: linear-gradient(150deg, #ffab6f 1%, #ff6326 48%, #db300c 95%);
+  box-shadow:
+    0 5px 15px #3c1c1c20,
+    inset 0 1px 2px #ffffff78;
+}
+.phone-mark svg {
+  width: 58%;
+  height: 58%;
+}
+[data-provider="true"] .phone-mark {
+  background: linear-gradient(145deg, #7accbd, #168476);
+}
+[data-ringing="true"] .phone-mark:before,
+[data-ringing="true"] .phone-mark:after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  border: 1px solid #ffdbc3aa;
+  border-radius: 50%;
+  animation: phone-ring 2.3s ease-out infinite;
+}
+[data-ringing="true"] .phone-mark:after {
+  animation-delay: 0.65s;
+}
+.call-contact .phone-mark {
+  transition:
+    opacity 0.25s,
+    transform 0.3s var(--ease-out);
+}
+.call-screen:has(.phone-alert) .phone-mark {
+  opacity: 0;
+  transform: scale(0.75);
+}
+.call-contact h2 {
+  font-size: 29px;
+  font-weight: 520;
+  letter-spacing: -0.05em;
+  margin: 13px 0 1px;
+  line-height: 1.25;
+}
+.call-status {
+  gap: 5px;
+  color: #fffe;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.call-body {
+  margin: auto 0;
+  animation: appear 280ms var(--ease-out);
+}
+.call-body > small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #fffc;
+  margin: 11px auto 6px;
+}
+.call-body > p {
+  font-size: 17px;
+  font-weight: 450;
+  line-height: 1.4;
+  text-wrap: balance;
+  letter-spacing: -0.027em;
+  animation: appear 0.32s var(--ease-out);
+  min-height: 2.8em;
+}
+.call-result {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  color: #fffc;
+  font-size: 14px;
+  animation: appear 0.4s var(--ease-out);
+}
+.call-result strong {
+  color: white;
+  font-size: 18px;
+  font-weight: 550;
+  letter-spacing: -0.03em;
+  margin: 6px 0 2px;
+}
+.call-result svg {
+  color: #9ff0bc;
+}
+.voice-bars {
+  gap: 3px;
+  height: 28px;
+}
+.voice-bars i {
+  display: block;
+  width: 3px;
+  background: currentColor;
+  border-radius: 10px;
+  animation: phone-wave 0.8s ease-in-out infinite alternate;
+}
+.phone-actions {
+  gap: 26px;
+}
+.phone-actions button {
+  font-size: 11px;
+  color: white;
+  min-width: 54px;
+  font-weight: 460;
+}
+.phone-actions button span {
+  position: relative;
+  margin: 0 auto 7px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #ffffff26;
+  box-shadow: inset 0 1px 1px #ffffff25;
+  transition:
+    transform 0.22s var(--ease-out),
+    background-color 0.22s ease;
+}
+.phone-actions button[aria-pressed="true"] span {
+  background: white;
+  color: #282229;
+}
+.phone-actions button .decline {
+  background: #ff4146;
+}
+.phone-actions .decline .lucide-phone {
+  rotate: 135deg;
+}
+.phone-actions button .accept {
+  background: #23c65f;
+}
+.phone-actions .accept svg {
+  animation: handset-buzz 1.6s ease-in-out infinite;
+}
+[data-ringing="true"] .phone-actions {
+  gap: 78px;
+}
+[data-ringing="true"] .phone-actions span {
+  width: 60px;
+  height: 60px;
+}
+.phone-alert {
+  position: absolute;
+  top: 40px;
+  left: 9px;
+  width: calc(100% - 18px);
+  z-index: 2;
+  color: #211e1b;
+  background: #fffaf5f5;
+  box-shadow: 0 8px 32px #2b151d45;
+  border-radius: 19px;
+  text-align: left;
+  font-size: 12px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: phone-notify 510ms var(--ease-out) backwards;
+}
+.phone-alert > span:first-child {
+  width: 35px;
+  height: 35px;
+  flex: none;
+  border-radius: 10px;
+  background: #25bf5b;
+  color: #fff;
+}
+.phone-alert small {
+  float: right;
+  color: #71716c;
+}
+.phone-alert strong {
+  font-weight: 650;
+  line-height: 1.6;
+}
+
+/* The active call collapses into the status bar as the chat opens. */
+.phone-glass[data-chat="true"] {
+  background: #f6f6f5;
+  color: #141917;
+}
+.phone-chat {
+  font-size: 13px;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  --accent: #087852;
+  --bubble: #dbfac7;
+  animation: open-chat 430ms var(--ease-out);
+}
+.phone-chat[data-sms="true"] {
+  --accent: #1671e2;
+  --bubble: #196eda;
+}
+.chat-header {
+  padding: 5px 14px 10px;
+  gap: 8px;
+  border-bottom: 1px solid #0001;
+  flex: none;
+}
+.chat-header .phone-mark {
+  width: 34px;
+  height: 34px;
+  margin: 0;
+}
+.chat-header strong {
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: -0.03em;
+}
+.chat-header small {
+  display: block;
+  font-size: 11px;
+  color: #676867;
+}
+.chat-header > span:last-child {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 550;
+  gap: 4px;
+  margin-left: auto;
+}
+.chat-feed {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+  padding: 12px 11px;
+  background-color: #efeae2;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='85' height='76' fill='none' stroke='%23a6977c' stroke-opacity='.18'%3E%3Cpath d='m14 37 2 5 5 2-5 2-2 5-2-5-5-2 5-2zM41 12l17-6-4 16-5-6-8-4zm8 4 9-10M54 52a8 8 0 1 1 5 8l-6 1 2-5z'/%3E%3Ccircle cx='15' cy='10' r='3'/%3E%3Cpath d='M30 62q4-6 8 0t8 0M70 32h7m-3-3v7'/%3E%3C/svg%3E");
+}
+[data-sms="true"] .chat-feed {
+  background: white;
+}
+.chat-feed > small {
+  margin: 0 auto 13px;
+  width: fit-content;
+  background: #ffffffe6;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  gap: 5px;
+  color: #64625b;
+}
+.chat-feed > small:has(svg) {
+  color: #12664c;
+}
+.bubble,
+.typing {
+  width: fit-content;
+  max-width: 88%;
+  background: white;
+  margin: 7px 0 0;
+  padding: 8px 10px;
+  border-radius: 3px 13px 13px;
+  box-shadow: 0 1px 2px #35261320;
+  line-height: 1.38;
+  transform-origin: bottom left;
+  animation: bubble-in 0.36s var(--ease-out) backwards;
+}
+.bubble[data-out="true"] {
+  background: var(--bubble);
+  margin-left: auto;
+  border-radius: 13px 3px 13px 13px;
+  transform-origin: bottom right;
+}
+.bubble:after {
+  content: "";
+  display: block;
+  clear: both;
+}
+.stamp {
+  float: right;
+  font-size: 9px;
+  color: #676962;
+  gap: 3px;
+  margin: 5px 0 -3px 8px;
+  line-height: 13px;
+}
+.stamp svg {
+  color: #1387c7;
+  animation: pop 0.3s var(--ease-out);
+}
+[data-sms="true"] .bubble,
+[data-sms="true"] .typing {
+  border-radius: 16px;
+  box-shadow: none;
+}
+[data-sms="true"] .bubble[data-out="false"],
+[data-sms="true"] .typing {
+  background: #ececef;
+}
+[data-sms="true"] .bubble[data-out="true"] {
+  color: white;
+}
+[data-sms="true"] .stamp {
+  display: none;
+}
+.typing {
+  gap: 4px;
+  padding: 12px;
+}
+.typing i {
+  height: 6px;
+  width: 6px;
+  background: #878b88;
+  border-radius: 50%;
+  animation: chat-dot 0.9s ease infinite;
+}
+.typing i:nth-child(2) {
+  animation-delay: 0.16s;
+}
+.typing i:nth-child(3) {
+  animation-delay: 0.32s;
+}
+.bubble:has(.sent-bill) {
+  padding: 3px;
+  position: relative;
+  animation: share-bill 0.48s var(--ease-out);
+}
+.sent-bill,
+.sent-bill img {
+  width: 166px;
+  height: auto;
+  display: block;
+  border-radius: 10px;
+  cursor: zoom-in;
+}
+.sent-bill + span {
+  position: absolute;
+  right: 9px;
+  bottom: 10px;
+  padding: 2px 6px;
+  background: #0008;
+  border-radius: 20px;
+  color: white;
+}
+.sent-bill + span svg {
+  color: #74dcff;
+}
+.sent-bill span {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 32px;
+  height: 32px;
+  background: #0006;
+  border-radius: 50%;
+  border: 3px solid white;
+  border-right-color: transparent;
+  animation: spin 0.65s linear infinite;
+}
+.chat-actions {
+  height: 76px;
+  flex: none;
+  padding: 8px 9px 22px;
+  border-top: 1px solid #0001;
+  color: #636664;
+}
+.chat-actions button {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--accent);
+  gap: 6px;
+  animation: appear 0.3s var(--ease-out);
+}
+.chat-actions .send-bill {
+  width: 100%;
+  background: white;
+  border-radius: 28px;
+  padding: 5px 6px 5px 14px;
+  box-shadow: 0 1px 3px #0001;
+  color: #181917;
+  gap: 10px;
+  font-size: 13px;
+}
+.send-bill:has(img) {
+  padding-left: 6px;
+}
+.send-bill img {
+  border-radius: 19px;
+}
+.send-bill span {
+  width: 35px;
+  height: 35px;
+  flex: none;
+  margin-left: auto;
+  background: var(--accent);
+  color: white;
+  border-radius: 50%;
+  transition: transform 0.26s var(--ease-out);
+}
+.reply-options {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+}
+.reply-options button {
+  flex: 1;
+  gap: 3px;
+  border: 1px solid #0001;
+  border-radius: 22px;
+  background: white;
+  padding: 10px 6px;
+  font-size: 11px;
+}
+.reply-options button:first-child {
+  background: var(--accent);
+  color: #fff;
+}
+.chat-restart {
+  padding: 10px 18px;
+  background: white;
+  border-radius: 22px;
+}
+.bill-viewer {
+  width: min(92vw, 620px);
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 16px;
+  animation: phone-open 0.25s var(--ease-out);
+}
+.bill-viewer img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 86svh;
+  object-fit: contain;
+  cursor: zoom-out;
+}
+.bill-viewer::backdrop {
+  background: #140d0bbb;
+  backdrop-filter: blur(7px);
+}
+.bill-viewer button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  border-radius: 50%;
+  height: 34px;
+  width: 34px;
+  color: white;
+  background: #171717a6;
+}
+.demo-controls {
+  margin: 15px auto 0;
+  gap: 3px;
+}
+.demo-controls button {
+  height: 34px;
+  width: 34px;
+  border-radius: 50%;
+  color: #4b4946;
+}
+.demo-controls button:disabled {
+  cursor: default;
+  opacity: 0.3;
+}
+.demo-label {
+  width: 122px;
+  flex: none;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 510;
+  margin: 0 6px;
+}
+.demo-label span {
+  display: block;
+  animation: appear 0.24s var(--ease-out);
+}
+.demo-label > div {
+  height: 3px;
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 5px auto 0;
+  background: #29211616;
+}
+.demo-label i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left;
+  background: var(--red);
+  transition: width 0.09s linear;
+}
+.walkthrough[data-playing="false"]
+  :is(
+    .voice-bars i,
+    .phone-mark:before,
+    .phone-mark:after,
+    .accept svg,
+    .typing i,
+    .call-screen:before,
+    .sent-bill span
+  ) {
+  animation-play-state: paused;
+}
+@keyframes phone-ring {
+  to {
+    opacity: 0;
+    transform: scale(1.95);
+  }
+}
+@keyframes phone-light {
+  to {
+    transform: scale(1.22) translateX(7%);
+  }
+}
+@keyframes handset-buzz {
+  5%,
+  15%,
+  25% {
+    transform: rotate(12deg);
+  }
+  10%,
+  20% {
+    transform: rotate(-12deg);
+  }
+  30% {
+    transform: rotate(0);
+  }
+}
+@keyframes phone-wave {
+  0% {
+    transform: scaleY(0.2);
+  }
+  40% {
+    transform: scaleY(1);
+  }
+  70% {
+    transform: scaleY(0.35);
+  }
+  100% {
+    transform: scaleY(0.8);
+  }
+}
+@keyframes chat-dot {
+  0%,
+  70%,
+  100% {
+    transform: none;
+    opacity: 0.6;
+  }
+  35% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: scale(0.91) translateY(6px);
+  }
+}
+@keyframes phone-open {
+  from {
+    opacity: 0.2;
+    transform: scale(0.93);
+  }
+}
+@keyframes open-chat {
+  from {
+    opacity: 0.35;
+    transform: translateY(20px) scale(0.94);
+  }
+}
+@keyframes share-bill {
+  from {
+    opacity: 0.2;
+    transform: translate(-50%, 70px) scale(0.3);
+  }
+}
+@keyframes phone-notify {
+  from {
+    opacity: 0;
+    transform: translateY(-105%) scale(0.92);
+  }
+}
+@keyframes device-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.975);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .phone-actions button:hover span,
+  .send-bill:hover span {
+    transform: scale(1.08);
+  }
+  .phone-alert:hover,
+  .reply-options button:hover,
+  .chat-restart:hover {
+    transform: translateY(-2px);
+  }
+  .demo-controls button:not(:disabled):hover {
+    background: #00000009;
+    color: #131210;
+  }
+}
+@media (max-width: 640px) {
+  .desk[data-phone="true"] {
+    margin: 0 auto 18px;
+  }
+  .desk[data-phone="true"] .channels {
+    margin-bottom: 12px;
+  }
+  .desk[data-phone="true"] .privacy {
+    font-size: 11px;
+  }
+  .desk[data-phone="true"] .motion-toggle {
+    display: none;
+  }
+}
+@media (max-height: 750px) {
+  .walkthrough {
+    width: min(288px, 100%);
+  }
+  .desk[data-phone="true"] .channels {
+    margin-bottom: 10px;
+  }
+  .demo-controls {
+    margin-top: 9px;
+  }
+  .phone-mark {
+    height: 62px;
+    width: 62px;
+  }
+  .phone-actions button span {
+    width: 48px;
+    height: 48px;
+  }
+  .reply-options button {
+    font-size: 10.5px;
+    padding: 9px 4px;
+  }
+}
+.start-dialogue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px auto 0;
+  background: var(--ink);
+  color: white;
+  font-size: 13px;
+  font-weight: 520;
+  border-radius: 30px;
+  padding: 10px 19px;
+}
+.phone-actions > span {
+  font-size: 12px;
+  color: #fffc;
+}
+.call-meter {
+  display: block;
+  transition: scale 90ms linear;
+}

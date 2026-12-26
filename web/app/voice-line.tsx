@@ -1,18 +1,21 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Levels } from "@/lib/listen";
+import type { Levels, Speaker } from "@/lib/listen";
 
-/* A pure, mathematically smooth acoustic wire bridging Pukaar (rose, left) and
-   the helpline operator (teal, right). Both names render as crisp native DOM
-   typography beside the wire so Devanagari glyphs and shirorekha bars stay
-   razor-sharp while the wire itself moves with real audio levels. */
+/* Hindi letters hang from a line on top, the shirorekha. Here that line is also the phone line
+   between the two voices. It moves with the voice that is speaking, away from the speaker, and
+   the letters move with it. */
 
-const PINK = [200, 29, 94];
-const TEAL = [13, 110, 118];
-const REST = [212, 203, 214];
-const STRANDS = 5;
-const ANCHOR_PAD = 14;
+// Each part keeps its vowel signs, so the letters can move one by one.
+const NAMES: Record<Speaker, string[]> = {
+  agent: ["पु", "का", "र"],
+  operator: ["हे", "ल्प", "ला", "इ", "न"],
+};
+const RED = [228, 56, 20];
+const INK = [32, 32, 30];
+const REST = [196, 194, 186];
+const STRANDS = 13;
 
 export type LineState = {
   /** The real loudness of each voice. Without it, the line is plucked by each new sentence. */
@@ -24,44 +27,49 @@ export type LineState = {
   /** Both voices agreed on the number, so the whole line has colour. */
   agreed: boolean;
   turns: number;
-  last?: "agent" | "operator";
+  last?: Speaker;
 };
 
 const mix = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t);
 const css = (color: number[], alpha = 1) =>
   `rgb(${color.map(Math.round).join(" ")} / ${alpha.toFixed(3)})`;
 
-/** C² smooth wave displacement between the two anchor dots (u in [0, 1]). */
-function wave(u: number, time: number, strand: number, energy: Levels, waves: number) {
-  const shift = strand * 0.48;
-  // Smooth Hann-style window tapers slope & amplitude gracefully to zero at both ends.
-  const clamped = Math.max(0, Math.min(1, u));
-  const envelope = Math.sin(Math.PI * clamped) ** 1.35;
-  const from = (distance: number, power: number) => {
-    const height = Math.exp(-distance * 1.45);
-    const phase = distance * waves - time * 7.2 + shift;
-    return (
-      1.35 *
-      power *
-      height *
-      (Math.sin(phase) * 0.65 + Math.sin(phase * 1.85 + 1.1) * 0.35)
-    );
-  };
-  return envelope * (from(clamped, energy.agent) + from(1 - clamped, energy.operator));
+/** Where the font draws its top line: how far above the baseline, and how thick. */
+function findHeadline(font: string, size: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size * 2;
+  const pen = canvas.getContext("2d", { willReadFrequently: true })!;
+  pen.font = font;
+  pen.fillText("र", size / 2, size * 1.4);
+  const width = pen.measureText("र").width;
+  const { data } = pen.getImageData(0, 0, canvas.width, canvas.height);
+  const rows: number[] = [];
+  for (let y = 0; y < canvas.height; y++) {
+    let filled = 0;
+    for (let x = 0; x < canvas.width; x++)
+      filled += data[(y * canvas.width + x) * 4 + 3] > 127 ? 1 : 0;
+    if (filled > width * 0.8) rows.push(y);
+  }
+  if (!rows.length) return { above: size * 0.62, thick: size * 0.12 };
+  return { above: size * 1.4 - (rows[0] + rows[rows.length - 1] + 1) / 2, thick: rows.length };
 }
 
-/** Draw a polyline as a silky quadratic spline through segment midpoints. */
-function traceSmoothPath(pen: CanvasRenderingContext2D, points: { x: number; y: number }[]) {
-  if (points.length < 2) return;
-  pen.beginPath();
-  pen.moveTo(points[0].x, points[0].y);
-  for (let i = 1; i < points.length - 1; i++) {
-    const mx = (points[i].x + points[i + 1].x) / 2;
-    const my = (points[i].y + points[i + 1].y) / 2;
-    pen.quadraticCurveTo(points[i].x, points[i].y, mx, my);
-  }
-  const last = points[points.length - 1];
-  pen.lineTo(last.x, last.y);
+/** How far the line moves between the names. `u` is 0 where Pukaar's name ends and 1 where the
+    operator's begins. Outside that, the names only sway. */
+function wave(u: number, time: number, strand: number, energy: Levels, waves: number) {
+  const shift = strand * 0.245;
+  // The names hold the line, as hands hold a string.
+  const inside = Math.max(0, Math.min(u, 1 - u));
+  const free = 0.05 + 0.95 * Math.min(1, inside * 7) ** 1.4;
+  const from = (distance: number, power: number) => {
+    // Highest near the speaker, then fading on the way to the listener.
+    const height = Math.exp(-Math.max(0, distance) * 1.5);
+    const phase = distance * waves - time * 8 + shift;
+    return 1.7 * power * height * (Math.sin(phase) * 0.66 + Math.sin(phase * 1.83 + 1.1) * 0.34);
+  };
+  const moved = free * (from(u, energy.agent) + from(1 - u, energy.operator));
+  // Less room below, because the state of the call is written there.
+  return moved > 0 ? moved * 0.5 : moved;
 }
 
 export function VoiceLine({ state }: { state: LineState }) {
@@ -84,13 +92,16 @@ export function VoiceLine({ state }: { state: LineState }) {
     let frame = 0;
     let before = 0;
     let gone = false;
+    let look = { font: "", size: 0, above: 0, thick: 0 };
 
     function measure() {
+      const style = getComputedStyle(element);
+      const size = parseFloat(style.fontSize);
+      const font = `700 ${size}px ${style.fontFamily}`;
+      if (font !== look.font) look = { font, size, ...findHeadline(font, size) };
       const ratio = window.devicePixelRatio || 1;
-      const w = Math.max(1, element.clientWidth);
-      const h = Math.max(1, element.clientHeight);
-      element.width = Math.round(w * ratio);
-      element.height = Math.round(h * ratio);
+      element.width = element.clientWidth * ratio;
+      element.height = element.clientHeight * ratio;
       pen.setTransform(ratio, 0, 0, ratio, 0, 0);
     }
 
@@ -104,7 +115,7 @@ export function VoiceLine({ state }: { state: LineState }) {
       if (ringing) {
         // An Indian ring: two short bursts, then a pause.
         const beat = (now / 1000) % 3;
-        loud.agent = beat < 0.4 || (beat > 0.6 && beat < 1) ? 0.58 : 0;
+        loud.agent = beat < 0.4 || (beat > 0.6 && beat < 1) ? 0.55 : 0;
       }
       for (const speaker of ["agent", "operator"] as const) {
         const target = loud[speaker];
@@ -120,109 +131,78 @@ export function VoiceLine({ state }: { state: LineState }) {
 
     function draw(time: number) {
       const width = element.clientWidth;
-      const height = element.clientHeight;
-      if (width <= 0 || height <= 0) return;
+      const { size, above, thick, font } = look;
+      const y = element.clientHeight * 0.5;
+      const reach = still.matches ? 0 : y - thick;
 
-      const pad = Math.min(ANCHOR_PAD, width * 0.12);
-      const span = Math.max(1, width - pad * 2);
-      const centerY = height * 0.5;
-      const reach = still.matches ? 0 : Math.max(4, height * 0.42);
-      const waves = Math.min(14, Math.max(6, span / 52));
-
-      pen.clearRect(0, 0, width, height);
-
+      pen.clearRect(0, 0, width, element.clientHeight);
+      pen.font = font;
+      const names = {
+        agent: NAMES.agent.map((part) => pen.measureText(part).width),
+        operator: NAMES.operator.map((part) => pen.measureText(part).width),
+      };
+      const total = (widths: number[]) => widths.reduce((sum, value) => sum + value, 0);
+      const begin = total(names.agent);
+      const between = Math.max(1, width - begin - total(names.operator));
+      // On a narrow screen there is room for fewer waves.
+      const waves = Math.min(17, Math.max(7, between / 45));
       const breath = (u: number) =>
-        still.matches || !latest.current.live
-          ? 0
-          : Math.sin(time * 1.45 + u * 4.5) * 0.9 * Math.sin(Math.PI * u);
-
-      const samplePoints = (strand: number) => {
-        const pts: { x: number; y: number }[] = [];
-        const stepX = 3;
-        for (let dx = 0; dx < span; dx += stepX) {
-          const u = dx / span;
-          const y =
-            centerY + wave(u, time, strand, energy, waves) * reach * (1 - strand * 0.12) + breath(u);
-          pts.push({ x: pad + dx, y });
-        }
-        pts.push({ x: pad + span, y: centerY });
-        return pts;
+        still.matches || !latest.current.live ? 0 : Math.sin(time * 1.4 + u * 5) * 1.1;
+      const at = (x: number, strand = 0) => {
+        const u = (x - begin) / between;
+        return y + wave(u, time, strand, energy, waves) * reach * (1 - strand * 0.04) + breath(u);
       };
 
+      // The colour comes from the side of the speaker and runs towards the listener.
       const balance = energy.agent - energy.operator;
-      const reachOf = (power: number) => Math.max(colour, Math.min(1, power * 1.65));
+      const reachOf = (power: number) => Math.max(colour, Math.min(1, power * 1.6));
       const paint = (alpha: number) => {
-        const gradient = pen.createLinearGradient(pad, 0, pad + span, 0);
-        const meet = Math.min(0.84, Math.max(0.16, 0.5 + 0.3 * balance));
-        gradient.addColorStop(0, css(PINK, alpha));
-        gradient.addColorStop(Math.max(0, meet - 0.14), css(mix(REST, PINK, reachOf(energy.agent)), alpha));
-        gradient.addColorStop(Math.min(1, meet + 0.14), css(mix(REST, TEAL, reachOf(energy.operator)), alpha));
-        gradient.addColorStop(1, css(TEAL, alpha));
+        const gradient = pen.createLinearGradient(0, 0, width, 0);
+        const meet = 0.5 + 0.3 * balance;
+        gradient.addColorStop(0, css(RED, alpha));
+        gradient.addColorStop(total(names.agent) / width, css(RED, alpha));
+        gradient.addColorStop(meet - 0.12, css(mix(REST, RED, reachOf(energy.agent)), alpha));
+        gradient.addColorStop(meet + 0.12, css(mix(REST, INK, reachOf(energy.operator)), alpha));
+        gradient.addColorStop(1 - total(names.operator) / width, css(INK, alpha));
+        gradient.addColorStop(1, css(INK, alpha));
         return gradient;
       };
-
-      // Concentric acoustic pulse rings emanating from the speaking anchor dot.
-      if (!still.matches) {
-        for (const speaker of ["agent", "operator"] as const) {
-          const level = energy[speaker];
-          if (level < 0.08) continue;
-          const cx = speaker === "agent" ? pad : pad + span;
-          const color = speaker === "agent" ? PINK : TEAL;
-          for (let ring = 0; ring < 2; ring++) {
-            const phase = (time * 1.3 + ring * 0.5) % 1;
-            const radius = 5 + phase * Math.min(height * 0.42, 16 + level * 14);
-            const alpha = (1 - phase) * Math.min(0.32, level * 0.36);
-            pen.beginPath();
-            pen.arc(cx, centerY, radius, 0, Math.PI * 2);
-            pen.strokeStyle = css(color, alpha);
-            pen.lineWidth = 1.15;
-            pen.stroke();
-          }
-        }
-      }
 
       pen.lineCap = "round";
       pen.lineJoin = "round";
       const power = Math.min(1, energy.agent + energy.operator);
-
-      // 4 delicate translucent harmonic overtone strands.
       for (let strand = STRANDS - 1; strand > 0; strand--) {
         if (power < 0.02) break;
-        traceSmoothPath(pen, samplePoints(strand));
-        const alpha = power * (0.42 - strand * 0.08);
-        pen.strokeStyle = paint(Math.max(0.04, alpha));
-        pen.lineWidth = Math.max(0.9, 1.65 - strand * 0.2);
+        pen.beginPath();
+        for (let x = 0; x <= width; x += 4) pen.lineTo(x, at(x, strand));
+        pen.strokeStyle = paint(Math.sqrt(power) * (0.51 - strand * 0.026));
+        pen.lineWidth = 1;
         pen.stroke();
       }
 
-      // Main smooth acoustic wire.
-      traceSmoothPath(pen, samplePoints(0));
-      if (power > 0.05 || colour > 0.1) {
-        const glowColor =
-          energy.operator > energy.agent + 0.06
-            ? TEAL
-            : energy.agent > energy.operator + 0.06
-              ? PINK
-              : mix(PINK, TEAL, 0.5);
-        pen.shadowColor = css(glowColor, Math.min(0.42, Math.max(power * 0.45, colour * 0.25)));
-        pen.shadowBlur = 9;
+      // The main line is as thick as the font's own line at the names, and thinner between them.
+      pen.beginPath();
+      const middle = thick * 0.42;
+      const thickness = (x: number) => {
+        const left = x - total(names.agent);
+        const right = width - total(names.operator) - x;
+        const away = Math.max(0, Math.min(left, right) / (size * 1.6));
+        return middle + (thick - middle) * Math.max(0, 1 - away) ** 2;
+      };
+      for (let x = 0; x <= width; x += 3) pen.lineTo(x, at(x) - thickness(x) / 2);
+      for (let x = width; x >= 0; x -= 3) pen.lineTo(x, at(x) + thickness(x) / 2);
+      pen.closePath();
+      pen.fillStyle = paint(1);
+      pen.fill();
+
+      for (const speaker of ["agent", "operator"] as const) {
+        let x = speaker === "agent" ? 0 : width - total(names.operator);
+        pen.fillStyle = css(speaker === "agent" ? RED : INK);
+        NAMES[speaker].forEach((part, i) => {
+          pen.fillText(part, x, at(x + names[speaker][i] / 2) + above);
+          x += names[speaker][i];
+        });
       }
-      pen.strokeStyle = paint(1);
-      pen.lineWidth = 2.4;
-      pen.stroke();
-      pen.shadowColor = "transparent";
-      pen.shadowBlur = 0;
-
-      // Crisp terminal anchor dots on left (Pukaar) and right (Helpline).
-      pen.beginPath();
-      pen.arc(pad, centerY, 3.5, 0, Math.PI * 2);
-      pen.fillStyle = css(PINK);
-      pen.fill();
-
-      pen.beginPath();
-      pen.arc(pad + span, centerY, 3.5, 0, Math.PI * 2);
-      pen.fillStyle = css(TEAL);
-      pen.fill();
     }
 
     wake.current = () => {
@@ -235,11 +215,12 @@ export function VoiceLine({ state }: { state: LineState }) {
       measure();
       draw(performance.now() / 1000);
     });
-    measure();
-    draw(performance.now() / 1000);
-    resize.observe(element);
-    wake.current();
-
+    // The letters are only right after their font has loaded.
+    document.fonts.load(`700 40px ${getComputedStyle(element).fontFamily}`, "पुकार").finally(() => {
+      if (gone) return;
+      resize.observe(element);
+      wake.current();
+    });
     return () => {
       gone = true;
       resize.disconnect();
@@ -247,5 +228,5 @@ export function VoiceLine({ state }: { state: LineState }) {
     };
   }, []);
 
-  return <canvas ref={canvas} className="voice-line" aria-hidden="true" />;
+  return <canvas ref={canvas} className="voice-line" aria-hidden />;
 }
