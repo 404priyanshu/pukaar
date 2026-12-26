@@ -243,6 +243,39 @@ def test_consumer_number_must_be_in_the_complaint():
     assert keep_only_written_number("bijli nahi hai", draft).consumer_number == ""
 
 
+@pytest.mark.parametrize(
+    "complaint",
+    [
+        "Bijli nahi hai. Amit Verma, consumer number 4021778536, Flat 12, Surya Apartment",
+        "Amit 4021778536",
+        "4021778536, 12 Nehru Nagar",
+        "4021 7785 36, B-12 Nehru Nagar",
+        "consumer number 4021-7785-36 flat 12",
+        "नंबर ४०२१७७८५३६, Flat 12",
+    ],
+)
+def test_words_around_a_typed_consumer_number_do_not_hide_it(complaint):
+    draft = BriefDraft(consumer_number="4021778536")
+    assert keep_only_written_number(complaint, draft).consumer_number == "4021778536"
+
+
+@pytest.mark.parametrize(
+    "complaint",
+    [
+        "number 40217785361, Flat 12",
+        "number 14021778536, Flat 12",
+        "number 4021778536 12, Flat 12",
+        "number 12 4021778536, Flat 12",
+        "number BL4021778536, Flat 12",
+        "number 4021778536X, Flat 12",
+        "number 4021778563, Flat 12",
+    ],
+)
+def test_part_of_another_number_is_not_the_consumer_number(complaint):
+    draft = BriefDraft(consumer_number="4021778536")
+    assert keep_only_written_number(complaint, draft).consumer_number == ""
+
+
 def test_a_call_that_breaks_says_so(client, monkeypatch):
     async def broken_call(transport, settings, voice, brief, transcript, on_problem):
         transcript.append(Turn(speaker="operator", text="जी, बताइए।"))

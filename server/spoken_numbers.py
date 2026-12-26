@@ -210,5 +210,19 @@ def contains_number(text: str, number: str) -> bool:
     return False
 
 
+def contains_typed_number(text: str, number: str) -> bool:
+    """True if the user typed these digits as one whole number.
+
+    Speech needs the strict check above, because letters can be spelled out. In typed text,
+    the words around a number, as in "Amit 4021778536, Flat 12", are not part of it.
+    """
+    digits = clean_number(number)
+    if not digits.isdigit():
+        return False
+    typed = r"[ -]?".join(digits)
+    whole = rf"(?<![0-9A-Za-z])(?<![0-9][ -]){typed}(?![ -]?[0-9])(?![A-Za-z])"
+    return re.search(whole, to_ascii_digits(text)) is not None
+
+
 def _is_edge(character: str) -> bool:
     return character == BREAK or character in EVERYDAY_LETTERS
