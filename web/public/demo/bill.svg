@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="540" viewBox="0 0 720 540">
+  <title>Sample electricity bill BL-2048 · ₹1,240 paid</title>
+  <defs>
+    <linearGradient id="desk" x2="1" y2=".7">
+      <stop stop-color="#594439"/><stop offset=".5" stop-color="#a67b59"/><stop offset="1" stop-color="#694a36"/>
+    </linearGradient>
+    <linearGradient id="paper" x2="1" y2=".24">
+      <stop stop-color="#ebe6d9"/><stop offset=".48" stop-color="#fffdf7"/><stop offset=".52" stop-color="#eeeae0"/><stop offset="1" stop-color="#fffef9"/>
+    </linearGradient>
+    <pattern id="code" width="21" height="40" patternUnits="userSpaceOnUse">
+      <path fill="#283746" d="M0 0h3v40H0zM6 0h1v40H6zM11 0h7v40h-7z"/>
+    </pattern>
+    <filter id="texture">
+      <feTurbulence type="fractalNoise" baseFrequency=".58" numOctaves="3" stitchTiles="stitch"/>
+    </filter>
+    <filter id="shade" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="-7" dy="10" stdDeviation="11" flood-opacity=".52"/>
+    </filter>
+  </defs>
+  <rect width="720" height="540" fill="url(#desk)"/>
+  <path stroke="#37261b" opacity=".45" stroke-width="5" d="M0 160L720 90M0 450L720 380"/>
+  <g transform="translate(70 25) rotate(-4 290 245)" font-family="Arial,sans-serif" fill="#173349">
+    <path filter="url(#shade)" fill="url(#paper)" d="M0 0h580v488H0z"/>
+    <path fill="#143951" d="M0 0h580v90H0z"/>
+    <path fill="#ffc153" d="M53 14 24 51h19l-4 26 30-41H50z"/>
+    <text x="83" y="57" font-size="36" font-weight="bold" fill="white">Nagar Power</text>
+    <text x="551" y="53" font-size="18" fill="white" text-anchor="end">SAMPLE</text>
+    <text x="30" y="143" font-size="34" font-weight="bold">Electricity bill</text>
+    <text x="550" y="143" text-anchor="end" font-size="32">BL-2048</text>
+    <path stroke="#8b969a" stroke-width="2" d="M30 164H550M30 277H550M30 389H550"/>
+    <g font-size="21">
+      <text x="30" y="207">Billing period</text><text x="550" y="207" text-anchor="end">November 2026</text>
+      <text x="30" y="247">Meter reading</text><text x="550" y="247" text-anchor="end">186 kWh</text>
+      <text x="30" y="313">Total amount</text>
+    </g>
+    <text x="30" y="370" font-size="55" font-weight="bold">₹1,240</text>
+    <g transform="rotate(-9 455 330)" fill="#08765e" opacity=".92">
+      <rect x="368" y="301" width="170" height="63" rx="6" fill="none" stroke="#08765e" stroke-width="5"/>
+      <text x="453" y="348" font-size="44" text-anchor="middle" letter-spacing="6" font-weight="bold">PAID</text>
+    </g>
+    <rect x="30" y="419" width="215" height="40" fill="url(#code)"/>
+    <text x="550" y="444" font-size="19" text-anchor="end">Payment received · 04 Dec</text>
+  </g>
+  <rect width="720" height="540" filter="url(#texture)" opacity=".13"/>
+</svg>

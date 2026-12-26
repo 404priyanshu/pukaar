@@ -1,0 +1,143 @@
+{
+  "dial": {
+    "start": 200,
+    "lines": [],
+    "duration": 1500
+  },
+  "ring": {
+    "start": 1900,
+    "lines": [],
+    "duration": 4800
+  },
+  "talk": {
+    "start": 6900,
+    "lines": [
+      {
+        "at": 0,
+        "speaker": "Pukaar",
+        "text": "Hi, this is Pukaar. How can I help?"
+      },
+      {
+        "at": 3656,
+        "speaker": "You",
+        "text": "I paid my electricity bill yesterday, but it still says unpaid."
+      },
+      {
+        "at": 8819,
+        "speaker": "Pukaar",
+        "text": "I see. I just sent you a WhatsApp message."
+      }
+    ],
+    "duration": 12467
+  },
+  "notify": {
+    "start": 19567,
+    "lines": [
+      {
+        "at": 230,
+        "speaker": "Pukaar",
+        "text": "Could you send a photo of the bill?"
+      }
+    ],
+    "duration": 3310
+  },
+  "choice": {
+    "start": 23077,
+    "lines": [
+      {
+        "at": 0,
+        "speaker": "Pukaar",
+        "text": "Got it. That’s the ₹1,240 bill, right?"
+      },
+      {
+        "at": 3381,
+        "speaker": "Pukaar",
+        "text": "I’ll call them now. Would you like a call or a message?"
+      }
+    ],
+    "duration": 9143
+  },
+  "confirm": {
+    "start": 32420,
+    "lines": [
+      {
+        "at": 0,
+        "speaker": "You",
+        "text": "Please call me back."
+      }
+    ],
+    "duration": 2119
+  },
+  "provider": {
+    "start": 34739,
+    "lines": [
+      {
+        "at": 1500,
+        "speaker": "Operator",
+        "text": "Hello, Nagar Power. How can I help?"
+      },
+      {
+        "at": 4050,
+        "speaker": "Pukaar",
+        "text": "Could you check a payment for bill BL‑2048?"
+      },
+      {
+        "at": 10680,
+        "speaker": "Operator",
+        "text": "We received the payment. It’ll update tomorrow."
+      },
+      {
+        "at": 13776,
+        "speaker": "Operator",
+        "text": "Your complaint number is 2046."
+      },
+      {
+        "at": 17046,
+        "speaker": "Pukaar",
+        "text": "That’s 2046, correct?"
+      },
+      {
+        "at": 19436,
+        "speaker": "Operator",
+        "text": "Yes, that’s right."
+      }
+    ],
+    "duration": 20836
+  },
+  "reply": {
+    "start": 55775,
+    "lines": [
+      {
+        "at": 0,
+        "speaker": "Pukaar",
+        "text": "Hi, it’s Pukaar. Your payment is confirmed."
+      },
+      {
+        "at": 4150,
+        "speaker": "Pukaar",
+        "text": "Your balance will update tomorrow."
+      },
+      {
+        "at": 6352,
+        "speaker": "Pukaar",
+        "text": "Your complaint number is 2046."
+      },
+      {
+        "at": 9782,
+        "speaker": "Pukaar",
+        "text": "I’ve sent it to you on WhatsApp too."
+      },
+      {
+        "at": 12327,
+        "speaker": "You",
+        "text": "Oh, great. Thank you!"
+      },
+      {
+        "at": 14402,
+        "speaker": "Pukaar",
+        "text": "You’re welcome. Goodbye!"
+      }
+    ],
+    "duration": 16131
+  }
+}

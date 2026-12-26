@@ -2,14 +2,6 @@ import Link from "next/link";
 import type { CallState, Result, Turn } from "@/lib/api";
 import { HINDI, webCode } from "@/lib/languages";
 import type { Levels } from "@/lib/listen";
-import {
-  IconAlertCircle,
-  IconArrowRight,
-  IconCalendar,
-  IconChevronDown,
-  IconFileText,
-  IconShieldCheck,
-} from "../icons";
 import { Field, FilledBrief, NumberRow, Sheet } from "../sheet";
 
 const STATUS_TEXT = {
@@ -33,24 +25,20 @@ export function CallView({
   call,
   levels,
   recorded = false,
-  controls,
   children,
 }: {
   call: CallState;
   levels?: () => Levels;
   recorded?: boolean;
-  controls?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   const { status, result } = call;
   const lang = call.language === HINDI ? undefined : webCode(call.language);
   const started = status !== "waiting" && status !== "ringing";
-  const isSpeaking = status === "in_call";
-
   return (
     <div className={started ? "call-first" : undefined}>
       <Sheet
-        title={recorded && !result ? (started ? "Demo call" : "Ready to play") : titleOf(call)}
+        title={recorded && !result ? "Recorded call" : titleOf(call)}
         seconds={started ? call.seconds : undefined}
         line={{
           levels,
@@ -69,20 +57,13 @@ export function CallView({
           ) : started ? (
             <div className="part log" role="log" aria-label="Live transcript" tabIndex={0}>
               {call.transcript.length > 0 ? (
-                <Transcript turns={call.transcript} lang={lang} live={isSpeaking} />
+                <Transcript turns={call.transcript} lang={lang} />
               ) : (
-                <div className="log-empty">
-                  <span className="eq-wave" aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
-                  </span>
-                  <p>
-                    {call.is_demo
-                      ? "The two voices are talking. Their words appear here as they finish."
-                      : "Waiting for the first words…"}
-                  </p>
-                </div>
+                <p className="quiet-text">
+                  {call.is_demo
+                    ? "The two voices are talking. Their words appear here as they finish."
+                    : "Waiting for the first words…"}
+                </p>
               )}
             </div>
           ) : (
@@ -90,51 +71,27 @@ export function CallView({
           )}
         </div>
         <NumberRow check={call.number_check} missing={!!result} />
-        {controls}
       </Sheet>
     </div>
   );
 }
 
-function Transcript({
-  turns,
-  lang,
-  live = false,
-}: {
-  turns: Turn[];
-  lang?: string;
-  live?: boolean;
-}) {
+function Transcript({ turns, lang }: { turns: Turn[]; lang?: string }) {
   return (
     <ol className="transcript">
-      {turns.map((turn, index) => {
-        const isLast = index === turns.length - 1;
-        return (
-          <li key={index} className={turn.speaker}>
-            <div className="turn-meta">
-              <span className="turn-dot" aria-hidden="true" />
-              <strong>{turn.speaker === "agent" ? "Pukaar" : "Operator"}</strong>
-              {live && isLast && (
-                <span className="turn-eq" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              )}
-            </div>
-            <div className="turn-bubble">
-              <span className="turn-text" lang="hi">
-                {turn.text}
+      {turns.map((turn, index) => (
+        <li key={index} className={turn.speaker}>
+          <strong>{turn.speaker === "agent" ? "Pukaar" : "Operator"}</strong>
+          <span>
+            <span lang="hi">{turn.text}</span>
+            {turn.translation && (
+              <span className="translation" lang={lang}>
+                {turn.translation}
               </span>
-              {turn.translation && (
-                <span className="translation" lang={lang}>
-                  {turn.translation}
-                </span>
-              )}
-            </div>
-          </li>
-        );
-      })}
+            )}
+          </span>
+        </li>
+      ))}
     </ol>
   );
 }
@@ -148,7 +105,6 @@ function ResultPart({
   lang?: string;
   isDemo: boolean;
 }) {
-  const isDone = result.status === "Done";
   const date =
     result.follow_up_date &&
     new Date(`${result.follow_up_date}T00:00:00`).toLocaleDateString(lang ?? "en-IN", {
@@ -157,29 +113,12 @@ function ResultPart({
       month: "long",
       year: "numeric",
     });
-
   return (
     <div className="part result">
-      <div className={`result-banner ${isDone ? "is-done" : "is-alert"}`}>
-        <span className="result-banner-icon" aria-hidden="true">
-          {isDone ? <IconShieldCheck size={18} /> : <IconAlertCircle size={18} />}
-        </span>
-        <div>
-          <strong>
-            {isDone ? "Verified & registered" : "Needs your attention"}
-          </strong>
-          <p>
-            {isDone
-              ? "All three checks passed against the live transcript."
-              : "Something on this call was unclear or missing."}
-          </p>
-        </div>
-      </div>
-
       {result.reasons.length > 0 && (
-        <div className="result-reasons">
+        <div className="field">
           <span className="label">Please check</span>
-          <ul>
+          <ul className="red">
             {result.reasons.map((reason) => (
               <li key={reason} lang={lang}>
                 {reason}
@@ -188,49 +127,18 @@ function ResultPart({
           </ul>
         </div>
       )}
-
-      <div className="result-grid">
-        <Field label="Follow up on" icon={<IconCalendar size={13} />}>
-          {date ? (
-            <p className="date" lang={lang}>
-              {date}
-            </p>
-          ) : (
-            <p className="date-missing red">Not clear</p>
-          )}
-        </Field>
-        <Field label="Summary" icon={<IconFileText size={13} />}>
-          <p className="result-summary" lang={lang}>
-            {result.summary}
-          </p>
-        </Field>
-      </div>
-
-      <details className="transcript-drawer">
-        <summary>
-          <span>Read the full call</span>
-          <span className="drawer-meta">
-            <span className="drawer-count mono">
-              {result.transcript.length} {result.transcript.length === 1 ? "line" : "lines"}
-            </span>
-            <IconChevronDown size={16} className="drawer-chevron" />
-          </span>
-        </summary>
-        <div className="drawer-body">
-          {result.transcript.length === 0 ? (
-            <p className="muted">Nobody spoke on this call.</p>
-          ) : (
-            <Transcript turns={result.transcript} lang={lang} />
-          )}
-        </div>
+      <Field label="Follow up on">
+        {date ? <p className="date" lang={lang}>{date}</p> : <p className="red">Not clear</p>}
+      </Field>
+      <Field label="Summary">
+        <p lang={lang}>{result.summary}</p>
+      </Field>
+      <details>
+        <summary>Read the full call</summary>
+        {result.transcript.length === 0 && <p>Nobody spoke on this call.</p>}
+        <Transcript turns={result.transcript} lang={lang} />
       </details>
-
-      <div className="result-actions">
-        <Link href="/" className="btn-primary result-cta">
-          <span>{isDemo ? "Try it with your own complaint" : "Make another call"}</span>
-          <IconArrowRight size={17} />
-        </Link>
-      </div>
+      <Link href="/">{isDemo ? "Try it with your own complaint" : "Make another call"}</Link>
     </div>
   );
 }

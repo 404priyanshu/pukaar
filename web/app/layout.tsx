@@ -1,57 +1,28 @@
 import type { Metadata } from "next";
-import {
-  Anek_Devanagari,
-  Instrument_Serif,
-  JetBrains_Mono,
-  Plus_Jakarta_Sans,
-} from "next/font/google";
+import { Geist, Mukta } from "next/font/google";
 import "./globals.css";
+import { Header } from "./header";
 
-const sans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-sans",
-});
-
-const devanagari = Anek_Devanagari({
-  subsets: ["devanagari", "latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-devanagari",
-});
-
-const serif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-serif",
-});
-
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-mono",
+const sans = Geist({ subsets: ["latin"], variable: "--sans" });
+const devanagari = Mukta({
+  subsets: ["devanagari"],
+  weight: ["400", "600", "700"],
+  variable: "--hindi",
 });
 
 export const metadata: Metadata = {
-  title: "Pukaar — Voice helpline agent",
-  description: "Write a complaint in your language. Pukaar makes the call in Hindi and brings back a verified number.",
+  title: "Pukaar — Your electricity helpline assistant",
+  description:
+    "Write a complaint in your language. Pukaar makes the call in Hindi and checks the complaint number for you.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${sans.variable} ${devanagari.variable} ${serif.variable} ${mono.variable}`}
-    >
+    <html lang="en" className={`${sans.variable} ${devanagari.variable}`}>
       <body>
+        <Header />
         <main>{children}</main>
-        <footer>
-          <span>Demo only</span>
-          <span className="dot" aria-hidden="true">·</span>
-          <span>Never calls a real helpline</span>
-          <span className="dot" aria-hidden="true">·</span>
-          <span>Please use made-up details</span>
-        </footer>
+        <footer>Demo only. No real helplines are called.</footer>
       </body>
     </html>
   );

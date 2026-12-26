@@ -14,16 +14,6 @@ import {
   savedPasscode,
 } from "@/lib/api";
 import { type Listening, allowSound, listenToCall, soundIsOn } from "@/lib/listen";
-import {
-  IconAlertCircle,
-  IconArrowRight,
-  IconCheck,
-  IconClock,
-  IconCopy,
-  IconLock,
-  IconPhone,
-  IconVolume,
-} from "../../icons";
 import { Hero } from "../../sheet";
 import { CallView } from "../view";
 
@@ -97,100 +87,45 @@ export default function CallPage() {
       setPasscode(typed);
     };
     return (
-      <Hero
-        title="Enter the passcode to see this call"
-        eyebrow={
-          <span className="status-badge">
-            <IconLock size={13} />
-            Protected call
-          </span>
-        }
-      >
-        <p className="hero-lead">
-          Did you set up this call? Open it in the same tab, and you do not need a passcode.
-        </p>
-        <form onSubmit={unlock} className="studio-card unlock">
+      <Hero title="Enter the passcode to see this call">
+        <p>Did you set up this call? Open it in the same tab, and you do not need a passcode.</p>
+        <form onSubmit={unlock} className="unlock">
           <label className="passcode">
-            <IconLock size={15} />
-            <span className="sr-only">Passcode</span>
+            Passcode
             <input
               required
               type="password"
               autoComplete="off"
-              placeholder="Enter passcode"
               value={typed}
               onChange={(event) => setTyped(event.target.value)}
             />
           </label>
-          <button className="btn-primary">
-            <span>Show the call</span>
-            <IconArrowRight size={16} />
-          </button>
-          {passcode !== null && (
-            <div className="banner banner-error" role="alert">
-              <IconAlertCircle size={16} />
-              <span>{error.message}</span>
-            </div>
-          )}
+          {passcode !== null && <p role="alert">{error.message}</p>}
+          <button>Show the call</button>
         </form>
       </Hero>
     );
   }
   if (error?.status === 404) {
     return (
-      <Hero
-        title="This call was not found"
-        eyebrow={
-          <span className="status-badge mono">
-            <IconAlertCircle size={13} />
-            404
-          </span>
-        }
-      >
-        <p className="hero-lead">Calls are deleted after a day, or when the server restarts.</p>
-        <Link href="/" className="btn-primary">
-          <span>Start again</span>
-          <IconArrowRight size={16} />
-        </Link>
+      <Hero title="This call was not found">
+        <p>Calls are deleted after a day, or when the server restarts.</p>
+        <Link href="/">Start again</Link>
       </Hero>
     );
   }
   if (call?.link_expired) {
     return (
-      <Hero
-        title="The operator link has expired"
-        eyebrow={
-          <span className="status-badge">
-            <IconClock size={13} />
-            Expired
-          </span>
-        }
-      >
-        <p className="hero-lead">Nobody joined within 30 minutes.</p>
-        <Link href="/" className="btn-primary">
-          <span>Start again</span>
-          <IconArrowRight size={16} />
-        </Link>
+      <Hero title="The operator link has expired">
+        <p>Nobody joined within 30 minutes.</p>
+        <Link href="/">Start again</Link>
       </Hero>
     );
   }
   if (!call) {
     return (
       <Hero title="Loading…">
-        <div className="loading-strip">
-          <span className="eq-wave" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          <p className="muted">Fetching the latest call status</p>
-        </div>
-        {error && (
-          <div className="banner banner-error" role="alert">
-            <IconAlertCircle size={16} />
-            <span>{error.message} Trying again…</span>
-          </div>
-        )}
+        {error && <p role="alert">{error.message} Trying again…</p>}
       </Hero>
     );
   }
@@ -201,34 +136,15 @@ export default function CallPage() {
       <CallView call={call} levels={call.is_demo ? levels : undefined}>
         {call.status === "ringing" ? (
           <div className="part intro">
-            <div className="ring-visual" aria-hidden="true">
-              <span className="ring-ripple" />
-              <span className="ring-ripple delay" />
-              <span className="ring-core">
-                <IconPhone size={24} />
-              </span>
-            </div>
             <h2>The phone is ringing</h2>
-            <p className="intro-lead">
-              The conversation appears here when <strong>{call.contact}</strong> answers.
-            </p>
+            <p>The conversation appears here when {call.contact} answers.</p>
           </div>
         ) : call.is_demo ? (
           <div className="part intro">
-            <div className="duo-connecting" aria-hidden="true">
-              <span className="connect-dot agent" />
-              <span className="connect-track">
-                <i />
-              </span>
-              <span className="connect-dot operator" />
-            </div>
             <h2>Connecting the two voices…</h2>
-            <p className="intro-lead">
-              Pukaar is dialing the AI helpline. The live transcript starts as soon as they speak.
-            </p>
           </div>
         ) : (
-          <div className="part intro intro-setup">
+          <div className="part intro">
             {call.contacts.length > 0 && (
               <PhoneCall id={id} contacts={call.contacts} problem={call.phone_problem} />
             )}
@@ -238,16 +154,10 @@ export default function CallPage() {
       </CallView>
       {call.is_demo && call.status !== "finished" && soundOff && (
         <button className="sound" onClick={turnSoundOn}>
-          <IconVolume size={17} />
-          <span>Turn on the sound</span>
+          Turn on the sound
         </button>
       )}
-      {error && started && (
-        <div className="toast-error" role="alert">
-          <IconAlertCircle size={15} />
-          <span>{error.message} Trying again…</span>
-        </div>
-      )}
+      {error && started && <p role="alert">{error.message} Trying again…</p>}
     </>
   );
 }
@@ -278,83 +188,45 @@ function PhoneCall({
 
   const alert = error || (calling ? "" : problem);
   return (
-    <section className="intro-block">
+    <>
       <h2>Who should Pukaar call?</h2>
       <div className="contacts">
         {contacts.map((contact) => (
-          <button
-            key={contact}
-            className="btn-primary"
-            disabled={calling !== null}
-            onClick={() => call(contact)}
-          >
-            <IconPhone size={16} />
-            <span>{calling === contact ? "Calling…" : `Call ${contact}`}</span>
+          <button key={contact} disabled={calling !== null} onClick={() => call(contact)}>
+            {calling === contact ? "Calling…" : `Call ${contact}`}
           </button>
         ))}
       </div>
-      <p className="intro-note">
-        This rings a real phone. Only call people who said yes to a test call.
-      </p>
-      {alert && (
-        <div className="banner banner-error" role="alert">
-          <IconAlertCircle size={16} />
-          <span>{alert}</span>
-        </div>
-      )}
-    </section>
+      <p>This rings a real phone. Only call people who said yes to a test call.</p>
+      {alert && <p role="alert">{alert}</p>}
+    </>
   );
 }
 
 function OperatorLink({ id, second }: { id: string; second: boolean }) {
   const [copied, setCopied] = useState(false);
   const link = `${window.location.origin}/operator/${id}`;
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2500);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
   return (
-    <section className={second ? "intro-block has-divider" : "intro-block"}>
+    <>
       <h2>
-        {second ? "Or send an operator link" : "Send this link to the friend who plays the operator"}
+        {second ? "Or send a link" : "Send this link to the friend who plays the operator"}
       </h2>
-      <div className="copy-bar">
-        <label className="copy-input-wrap">
-          <span className="sr-only">Operator link</span>
-          <input
-            readOnly
-            className="mono"
-            value={link}
-            onFocus={(event) => event.target.select()}
-          />
-        </label>
-        <button
-          type="button"
-          className={
-            copied
-              ? "copy-action is-copied"
-              : second
-                ? "copy-action is-quiet"
-                : "copy-action"
-          }
-          onClick={() =>
-            navigator.clipboard.writeText(link).then(
-              () => setCopied(true),
-              () => setCopied(false),
-            )
-          }
-        >
-          {copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
-          <span>{copied ? "Copied" : "Copy link"}</span>
-        </button>
-      </div>
-      <p className="intro-note">
-        <IconClock size={14} />
-        <span>It works for one call, and expires after 30 minutes.</span>
-      </p>
-    </section>
+      <label className="copy">
+        <span className="sr-only">Operator link</span>
+        <input readOnly value={link} onFocus={(event) => event.target.select()} />
+      </label>
+      <button
+        className={second ? "quiet" : undefined}
+        onClick={() =>
+          navigator.clipboard.writeText(link).then(
+            () => setCopied(true),
+            () => setCopied(false),
+          )
+        }
+      >
+        {copied ? "Copied" : "Copy the link"}
+      </button>
+      <p>It works for one call, and expires after 30 minutes.</p>
+    </>
   );
 }
